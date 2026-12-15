@@ -26,6 +26,8 @@ services:
       - lark_app_secret
     ports:
       - "${MCP_TOOLS_BOT_PORT:-3003}:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
     healthcheck:
       test:

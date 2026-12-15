@@ -597,7 +597,7 @@ def main() -> None:
         choices=("stdio", "sse", "streamable-http"),
         default=os.environ.get("AWING_MCP_TRANSPORT", "stdio"),
     )
-    parser.add_argument("--host", default=os.environ.get("AWING_MCP_HOST", "127.0.0.1"))
+    parser.add_argument("--host", default=os.environ.get("AWING_MCP_HOST", "0.0.0.0"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("AWING_MCP_PORT", "8765")))
     args = parser.parse_args()
 

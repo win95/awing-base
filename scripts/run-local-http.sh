@@ -8,7 +8,8 @@ source "${SCRIPT_DIR}/load-awing-base-env.sh"
 
 export AWING_REPO="${AWING_REPO:-${BASE_DIR}}"
 export AWING_BASE_CATALOG="${AWING_BASE_CATALOG:-sales-crm-full}"
-export AWING_MCP_HOST="${AWING_MCP_HOST:-127.0.0.1}"
+# 0.0.0.0 — cùng pattern với mcp_tools_bot (lark-mcp --host 0.0.0.0); container gọi qua IP host / host.docker.internal
+export AWING_MCP_HOST="${AWING_MCP_HOST:-0.0.0.0}"
 export AWING_MCP_PORT="${AWING_MCP_PORT:-8008}"
 export AWING_MCP_TRANSPORT=streamable-http
 export AWING_MCP_JWT_ENABLED="${AWING_MCP_JWT_ENABLED:-1}"
@@ -40,7 +41,11 @@ if [[ -f "${JWT_KEY}" ]]; then
 fi
 
 if [[ -z "${AWING_MCP_JWT_AUDIENCE:-}" ]]; then
-  export AWING_MCP_JWT_AUDIENCE="http://${AWING_MCP_HOST}:${AWING_MCP_PORT}/mcp"
+  _aud_host="${AWING_MCP_JWT_AUDIENCE_HOST:-127.0.0.1}"
+  if [[ "${AWING_MCP_HOST}" != "0.0.0.0" && "${AWING_MCP_HOST}" != "::" ]]; then
+    _aud_host="${AWING_MCP_HOST}"
+  fi
+  export AWING_MCP_JWT_AUDIENCE="http://${_aud_host}:${AWING_MCP_PORT}/mcp"
 fi
 
 VENV="${BASE_DIR}/.venv"

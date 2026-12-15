@@ -100,9 +100,12 @@ def jwt_auth_from_env() -> tuple[AuthSettings | None, Hs256JwtVerifier | None]:
     if not secret:
         return None, None
 
-    host = os.environ.get("AWING_MCP_HOST", "127.0.0.1")
+    bind_host = os.environ.get("AWING_MCP_HOST", "0.0.0.0")
     port = os.environ.get("AWING_MCP_PORT", "8765")
-    default_resource = f"http://{host}:{port}/mcp"
+    aud_host = os.environ.get("AWING_MCP_JWT_AUDIENCE_HOST", "127.0.0.1")
+    if bind_host not in ("0.0.0.0", "::"):
+        aud_host = bind_host
+    default_resource = f"http://{aud_host}:{port}/mcp"
     resource = os.environ.get("AWING_MCP_JWT_AUDIENCE", default_resource).strip()
     issuer = os.environ.get("AWING_MCP_JWT_ISSUER", resource.rsplit("/mcp", 1)[0] + "/").strip()
 

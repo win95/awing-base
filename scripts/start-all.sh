@@ -49,5 +49,16 @@ start_awing_http() {
   exec "${SCRIPT_DIR}/run-local-http.sh"
 }
 
+_echo_urls() {
+  local port="${AWING_MCP_PORT:-8008}"
+  local bot_port
+  bot_port="$(grep -E '^MCP_TOOLS_BOT_PORT=' "${BASE_DIR}/mcp-tools-bot/config/mcp-tools-bot.env" 2>/dev/null | cut -d= -f2 || echo 3003)"
+  bot_port="${bot_port:-3003}"
+  echo "MCP URLs (bind 0.0.0.0 — host: 127.0.0.1; Docker: host.docker.internal):" >&2
+  echo "  awing-base:    http://127.0.0.1:${port}/mcp" >&2
+  echo "  mcp_tools_bot: http://127.0.0.1:${bot_port}/mcp" >&2
+}
+
 start_mcp_tools_bot
+_echo_urls
 start_awing_http

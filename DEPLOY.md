@@ -42,10 +42,14 @@ lark-cli auth login
 
 Trước `start-all`: cấu hình `mcp-tools-bot/config/mcp-tools-bot.env` + `config/secrets/lark_app_secret` (hoặc `start-all` bỏ qua bot nếu thiếu).
 
-| Service | URL |
-|---------|-----|
-| awing-base | `http://127.0.0.1:8008/mcp` |
-| mcp_tools_bot | `http://127.0.0.1:3003/mcp` |
+| Service | Bind | URL (host) | URL (từ container Docker) |
+|---------|------|------------|-----------------------------|
+| awing-base | `0.0.0.0:8008` | `http://127.0.0.1:8008/mcp` | `http://host.docker.internal:8008/mcp` |
+| mcp_tools_bot | `0.0.0.0:3003` | `http://127.0.0.1:3003/mcp` | `http://host.docker.internal:3003/mcp` |
+
+Cả hai publish ra mọi interface trên host (giống `lark-mcp --host 0.0.0.0`). Compose bot có `extra_hosts: host.docker.internal:host-gateway` — không cần proxy `18008` riêng nếu awing-base đang bind `0.0.0.0:8008`.
+
+`docker compose up -d` (thư mục gốc awing-base) = chỉ **mcp_tools_bot**; CRM vẫn `./scripts/run-local-http.sh` hoặc `./scripts/start-all.sh`.
 
 ### Cursor (stdio)
 

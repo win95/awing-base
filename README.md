@@ -34,8 +34,10 @@ lark-cli auth login
 
 | MCP | URL |
 |-----|-----|
-| awing-base | `http://127.0.0.1:8008/mcp` |
-| mcp_tools_bot | `http://127.0.0.1:3003/mcp` |
+| awing-base | `http://127.0.0.1:8008/mcp` (bind `0.0.0.0:8008`) |
+| mcp_tools_bot | `http://127.0.0.1:3003/mcp` (bind `0.0.0.0:3003`) |
+
+Từ container: `http://host.docker.internal:<port>/mcp` (xem `DEPLOY.md`).
 
 Cấu hình tools bot: `mcp-tools-bot/config/` (xem [mcp-tools-bot/README.md](mcp-tools-bot/README.md)).
 
@@ -45,7 +47,7 @@ Cấu hình tools bot: `mcp-tools-bot/config/` (xem [mcp-tools-bot/README.md](mc
 .venv/bin/awing-base-mcp
 ```
 
-Tuỳ chỉnh: `AWING_MCP_HOST`, `AWING_MCP_PORT` (mặc định `8765`).
+Tuỳ chỉnh: `AWING_MCP_HOST` (mặc định `0.0.0.0`), `AWING_MCP_PORT` (mặc định `8008` qua `run-local-http.sh`).
 
 ```bash
 .venv/bin/python -m awing_base.server --transport streamable-http --host 127.0.0.1 --port 8765
@@ -65,7 +67,7 @@ File: `config/awing-base.env` (copy từ [config/awing-base.env.example](config/
 | **`AWING_BASE_TOKEN`** | (trong catalog JSON) | **Đổi Lark Base** — ghi đè `base_token` |
 | **`AWING_BASE_URL`** | — | URL base; resolve token qua `lark-cli` nếu không set token |
 | `AWING_LARK_IDENTITY` | `user` trong catalog | `lark-cli --as` |
-| `AWING_MCP_HOST` / `AWING_MCP_PORT` | `127.0.0.1` / `8765` | HTTP MCP |
+| `AWING_MCP_HOST` / `AWING_MCP_PORT` | `0.0.0.0` / `8008` | HTTP MCP |
 | `AWING_JWT_KEY_FILE` | `config/jwt/key` | Secret HS256 (nếu dùng) |
 
 Alias tương thích: `LARK_BASE_CATALOG`, `LARK_BASE_TOKEN`, `LARK_BASE_URL`, `LARK_IDENTITY`.

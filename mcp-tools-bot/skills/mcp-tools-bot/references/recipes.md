@@ -44,8 +44,9 @@ Nếu mục tiêu là **CRM Awing** (deal, client, KPI): chuyển sang **awing-b
 
 ```text
 Client cấu hình 2 MCP:
-  awing-base      → http://127.0.0.1:8008/mcp  (+ JWT nếu bật)
+  awing-base      → http://127.0.0.1:8008/mcp  (bind 0.0.0.0; + JWT nếu bật)
   mcp-tools-bot   → http://127.0.0.1:3003/mcp
+  # từ Docker:    → http://host.docker.internal:<port>/mcp
 
 Đọc playbook:
   awing-base: base_skill({}) hoặc mcp_tools_bot_skill khi cần Lark Task/IM
