@@ -17,7 +17,24 @@ if [[ -d "${HOME}/.nvm/versions/node/v24.14.0/bin" ]]; then
   export PATH="${PATH}:${HOME}/.nvm/versions/node/v24.14.0/bin"
 fi
 
-JWT_KEY="${AWING_JWT_KEY_FILE:-${BASE_DIR}/config/jwt/key}"
+_resolve_jwt_key() {
+  local key="${AWING_JWT_KEY_FILE:-${BASE_DIR}/config/jwt/key}"
+  if [[ "${key}" != /* ]]; then
+    key="${BASE_DIR}/${key}"
+  fi
+  if [[ -f "${key}" ]]; then
+    printf '%s' "${key}"
+    return
+  fi
+  local mono="${BASE_DIR}/../../config/jwt/key"
+  if [[ -f "${mono}" ]]; then
+    printf '%s' "${mono}"
+    return
+  fi
+  printf '%s' "${key}"
+}
+
+JWT_KEY="$(_resolve_jwt_key)"
 if [[ -f "${JWT_KEY}" ]]; then
   export JWT_SECRET="$(tr -d '\n' <"${JWT_KEY}")"
 fi

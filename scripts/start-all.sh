@@ -27,7 +27,8 @@ start_mcp_tools_bot() {
   fi
   if [[ ! -f "${env_f}" || ! -s "${secret_f}" ]]; then
     echo "skip mcp_tools_bot (thiếu ${env_f} hoặc secret) — chỉ chạy awing-base" >&2
-    echo "  cp mcp-tools-bot/config/mcp-tools-bot.env.example mcp-tools-bot/config/mcp-tools-bot.env" >&2
+    echo "  ./scripts/setup-local.sh" >&2
+    echo "  # rồi: LARK_APP_ID trong mcp-tools-bot.env + secret file" >&2
     return 0
   fi
   echo "starting mcp_tools_bot (Docker)…" >&2
