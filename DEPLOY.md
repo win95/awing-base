@@ -27,17 +27,25 @@ lark-cli auth login
 ## Chạy
 
 ```bash
+# CRM + Lark official MCP (task/IM/bitable)
+./scripts/start-all.sh
+
+# Chỉ CRM (foreground)
 ./scripts/run-local-http.sh
-# http://127.0.0.1:8008/mcp
 
-./scripts/mint-mcp-jwt.sh my-laptop   # Bearer cho client
+# Nền: tools bot (Docker) + CRM
+./scripts/start-all.sh -d
+./scripts/stop-all.sh
+
+./scripts/mint-mcp-jwt.sh my-laptop   # Bearer cho awing-base HTTP
 ```
 
-Chạy nền:
+Trước `start-all`: cấu hình `mcp-tools-bot/config/mcp-tools-bot.env` + `config/secrets/lark_app_secret` (hoặc `start-all` bỏ qua bot nếu thiếu).
 
-```bash
-nohup ./scripts/run-local-http.sh >> /tmp/awing-base.log 2>&1 &
-```
+| Service | URL |
+|---------|-----|
+| awing-base | `http://127.0.0.1:8008/mcp` |
+| mcp_tools_bot | `http://127.0.0.1:3003/mcp` |
 
 ### Cursor (stdio)
 
@@ -60,12 +68,13 @@ nohup ./scripts/run-local-http.sh >> /tmp/awing-base.log 2>&1 &
 
 ```text
 awing-base/
-├── awing_base/          # MCP server
-├── tools/base_agent/    # gọi lark-cli
-├── config/bases/        # catalog + inventory JSON
+├── awing_base/          # MCP CRM
+├── mcp-tools-bot/       # Docker official lark-mcp
+├── tools/base_agent/
+├── config/bases/
 ├── config/awing-base.env
-├── skills/              # playbook agent
-└── scripts/run-local-http.sh
+├── skills/
+└── scripts/start-all.sh · run-local-http.sh · stop-all.sh
 ```
 
 ## Đổi Lark Base

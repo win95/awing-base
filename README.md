@@ -20,12 +20,24 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 lark-cli auth login
 ```
 
-## Chạy HTTP
+## Chạy HTTP (+ Lark tools bot)
 
 ```bash
+# Cả CRM (8008) + mcp_tools_bot Docker (3003)
+./scripts/start-all.sh
+
+# Chỉ CRM
 ./scripts/run-local-http.sh
-# → http://127.0.0.1:8008/mcp
+
+./scripts/stop-all.sh          # dừng cả hai (khi đã chạy -d)
 ```
+
+| MCP | URL |
+|-----|-----|
+| awing-base | `http://127.0.0.1:8008/mcp` |
+| mcp_tools_bot | `http://127.0.0.1:3003/mcp` |
+
+Cấu hình tools bot: `mcp-tools-bot/config/` (xem [mcp-tools-bot/README.md](mcp-tools-bot/README.md)).
 
 ## Chạy stdio (Cursor spawn)
 

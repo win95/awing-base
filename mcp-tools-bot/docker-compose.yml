@@ -1,0 +1,45 @@
+# Standalone Lark official MCP (task + IM + bitable search).
+# Container name: mcp_tools_bot (tương đương agentic_runtime-mcp-tools-1)
+name: mcp-tools-bot
+
+services:
+  mcp-tools-bot:
+    container_name: mcp_tools_bot
+    build: .
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        : "$${LARK_APP_ID:?set LARK_APP_ID in config/mcp-tools-bot.env}"
+        && APP_SECRET="$$(cat "$${LARK_APP_SECRET_FILE:?mount secret file}")"
+        && : "$${APP_SECRET:?config/secrets/lark_app_secret is empty}"
+        && export APP_ID="$$LARK_APP_ID" APP_SECRET
+        && exec lark-mcp mcp
+        -d $${LARK_DOMAIN:-https://open.larksuite.com} -m streamable --host 0.0.0.0 -p 3000
+        --token-mode tenant_access_token -c snake
+        -t task.v2.tasklist.list,task.v2.tasklist.tasks,task.v2.task.get,im.v1.chat.get,im.v1.message.list,bitable.v1.appTable.list,bitable.v1.appTableRecord.search
+    environment:
+      LARK_APP_ID: ${LARK_APP_ID}
+      LARK_APP_SECRET: ""
+      LARK_APP_SECRET_FILE: /run/secrets/lark_app_secret
+      LARK_DOMAIN: ${LARK_DOMAIN:-https://open.larksuite.com}
+    secrets:
+      - lark_app_secret
+    ports:
+      - "${MCP_TOOLS_BOT_PORT:-3003}:3000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/mcp').then(r=>process.exit(r.status===405?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+secrets:
+  lark_app_secret:
+    file: ./config/secrets/lark_app_secret
