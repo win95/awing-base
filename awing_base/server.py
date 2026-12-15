@@ -68,6 +68,18 @@ _MANAGER_FILES = {
     "interventions": "references/interventions.md",
 }
 
+_MCP_TOOLS_BOT_SKILL_DIR = (
+    Path(__file__).resolve().parent.parent / "mcp-tools-bot" / "skills" / "mcp-tools-bot"
+)
+_MCP_TOOLS_BOT_FILES = {
+    "": "SKILL.md",
+    "skill": "SKILL.md",
+    "mcp-tools-bot": "SKILL.md",
+    "tools": "references/tools.md",
+    "recipes": "references/recipes.md",
+    "vs-awing-base": "references/vs-awing-base.md",
+}
+
 _JWT_AUTH, _JWT_VERIFIER = jwt_auth_from_env()
 
 mcp = MCPServer(
@@ -88,7 +100,9 @@ mcp = MCPServer(
         "base_record_delete requires confirm=true after explicit user approval. "
         "Swap Lark Base via env AWING_BASE_TOKEN or AWING_BASE_URL (overrides catalog JSON). "
         "Catalog write_policy and write_table_allowlist apply to mutate/delete. "
-        "When replying to the user, use record labels (Tiêu đề, Deal Name, Họ tên…) not bare rec IDs."
+        "When replying to the user, use record labels (Tiêu đề, Deal Name, Họ tên…) not bare rec IDs. "
+        "For Lark Task/IM/bitable official MCP (mcp_tools_bot on :3003) call mcp_tools_bot_skill "
+        "or resource awing-base://mcp-tools-bot/skill."
     ),
 )
 
@@ -172,6 +186,17 @@ def _manager_path(name: str) -> Path:
     return _MANAGER_SKILL_DIR / _MANAGER_FILES[key]
 
 
+def _mcp_tools_bot_path(name: str) -> Path:
+    key = name.strip().removesuffix(".md").strip("/").lower()
+    key = key.replace("references/", "").replace("mcp-tools-bot/", "")
+    if key not in _MCP_TOOLS_BOT_FILES:
+        allowed = ", ".join(k for k in _MCP_TOOLS_BOT_FILES if k)
+        raise ValueError(
+            f"Unknown mcp-tools-bot skill: {name!r}. Use one of: {allowed} (or empty for SKILL.md)"
+        )
+    return _MCP_TOOLS_BOT_SKILL_DIR / _MCP_TOOLS_BOT_FILES[key]
+
+
 @mcp.resource(
     "awing-base://skill",
     mime_type="text/markdown",
@@ -208,6 +233,24 @@ def resource_manager_ref(name: str) -> str:
     return _manager_path(name).read_text(encoding="utf-8")
 
 
+@mcp.resource(
+    "awing-base://mcp-tools-bot/skill",
+    mime_type="text/markdown",
+    description="Playbook for official Lark MCP mcp_tools_bot (Task, IM, bitable read).",
+)
+def resource_mcp_tools_bot_skill() -> str:
+    return (_MCP_TOOLS_BOT_SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    "awing-base://mcp-tools-bot/{name}",
+    mime_type="text/markdown",
+    description="mcp-tools-bot reference: tools | recipes | vs-awing-base.",
+)
+def resource_mcp_tools_bot_ref(name: str) -> str:
+    return _mcp_tools_bot_path(name).read_text(encoding="utf-8")
+
+
 @mcp.tool(
     name="base_manager_skill",
     annotations=READ_ONLY,
@@ -223,6 +266,29 @@ def base_manager_skill(name: str = "") -> str:
         return _ok(
             {
                 "name": path.name if path.name != "SKILL.md" else "manager",
+                "format": "markdown",
+                "content": path.read_text(encoding="utf-8"),
+            }
+        )
+    except Exception as exc:  # noqa: BLE001
+        return _err(str(exc))
+
+
+@mcp.tool(
+    name="mcp_tools_bot_skill",
+    annotations=READ_ONLY,
+    description=(
+        "Read mcp-tools-bot playbook (official Lark MCP: Task, IM, bitable). "
+        "name='' returns SKILL.md; 'tools' / 'recipes' / 'vs-awing-base' return references. "
+        "Server runs separately on :3003 (mcp_tools_bot container)."
+    ),
+)
+def mcp_tools_bot_skill(name: str = "") -> str:
+    try:
+        path = _mcp_tools_bot_path(name)
+        return _ok(
+            {
+                "name": path.name if path.name != "SKILL.md" else "mcp-tools-bot",
                 "format": "markdown",
                 "content": path.read_text(encoding="utf-8"),
             }

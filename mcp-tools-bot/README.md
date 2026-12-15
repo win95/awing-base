@@ -4,6 +4,8 @@ MCP server **chính thức** [`@larksuiteoapi/lark-mcp`](https://www.npmjs.com/p
 
 Không có Python custom — chỉ Dockerfile + `docker compose`.
 
+**Skill agent:** `mcp-tools-bot/skills/mcp-tools-bot/SKILL.md` · đọc qua awing-base: `mcp_tools_bot_skill()` / resource `awing-base://mcp-tools-bot/skill`.
+
 ## Tools (tenant token, snake_case)
 
 | Tool | Nhóm |
