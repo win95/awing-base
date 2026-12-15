@@ -1,0 +1,700 @@
+{
+  "base_token": "HuPKbXQuEa7DEXsVS50jyLVYpTh",
+  "table_count": 14,
+  "clusters": {
+    "deal": [
+      "deal_management",
+      "deal_management_metrics"
+    ],
+    "pipeline_kpi": [
+      "sale_pipeline_opp_actual",
+      "key_performance_index",
+      "sale_pipeline_plan"
+    ],
+    "staff": [
+      "staff"
+    ],
+    "master_cbc": [
+      "contact",
+      "client",
+      "brand",
+      "brand_category"
+    ],
+    "contract": [
+      "proposals",
+      "contract"
+    ],
+    "activity": [
+      "activity"
+    ],
+    "other": [
+      "doanh_thu_gross_aap"
+    ]
+  },
+  "tables": {
+    "deal_management": {
+      "display_name": "Deal Management",
+      "table_id": "tblHgm06LeDFakQD",
+      "records_count": 3649,
+      "field_count": 47,
+      "fields": [
+        "Resolved",
+        "Dept (đã nghỉ)",
+        "Updated",
+        "Complexity",
+        "PIC → Dept",
+        "Lost Reason",
+        "Deal Department",
+        "Hoạt động",
+        "Rủi ro",
+        "Parent",
+        "Deal Value (VND)",
+        "Deal Name",
+        "Expected Close Date",
+        "Contact",
+        "Linked Issues",
+        "Deal Age (ngày)",
+        "Expected closing date",
+        "Summary Desc",
+        "Mã dòng",
+        "Status",
+        "Số lần trễ Deadline",
+        "Contract",
+        "Priority",
+        "PIC (Person)",
+        "Created Date",
+        "Attachments",
+        "PIC cũ (đã nghỉ)",
+        "Stage",
+        "PIC → Mã NV",
+        "Type",
+        "Created By",
+        "Created",
+        "Brand Name",
+        "Followers (Person)",
+        "Resolution",
+        "Deal Information",
+        "Link Jira",
+        "Assignee",
+        "Proposals",
+        "PIC → Dept (Permission)",
+        "Comments",
+        "Modified Date",
+        "Category",
+        "Reporter",
+        "Client Name",
+        "Sprint",
+        "Label"
+      ],
+      "links": [
+        {
+          "field": "Hoạt động",
+          "target_table_id": "tbl3mVV5p8D6chPO",
+          "target_table_name": "Activity",
+          "multiple": true
+        },
+        {
+          "field": "Parent",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": false
+        },
+        {
+          "field": "Contact",
+          "target_table_id": "tbli3diQ5HmrQyzM",
+          "target_table_name": "Contact",
+          "multiple": true
+        },
+        {
+          "field": "Contract",
+          "target_table_id": "tblJerKhktqLsc67",
+          "target_table_name": "Contract",
+          "multiple": false
+        },
+        {
+          "field": "Brand Name",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": false
+        },
+        {
+          "field": "Proposals",
+          "target_table_id": "tblGnLU5pixu3IJN",
+          "target_table_name": "Proposals",
+          "multiple": true
+        },
+        {
+          "field": "Client Name",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": false
+        }
+      ],
+      "purpose_hint": "Hồ sơ deal/opportunity trung tâm; link Client, Brand, Contact, Staff.",
+      "cluster": "deal"
+    },
+    "sale_pipeline_opp_actual": {
+      "display_name": "Sale Pipeline (Opp Actual)",
+      "table_id": "tbloHFI3M2X8YWNS",
+      "records_count": 626,
+      "field_count": 38,
+      "fields": [
+        "Year (số)",
+        "Revenue Quarter",
+        "Created",
+        "Người sửa cuối",
+        "Sale Quarter",
+        "Trùng kỳ",
+        "Modified",
+        "Dept (đã nghỉ)",
+        "Client",
+        "Deal Department",
+        "PIC theo Deal",
+        "Người tạo",
+        "Brand",
+        "PIC (Person)",
+        "Revenue Date",
+        "BU",
+        "Mã NV (dự phòng)",
+        "Nguồn",
+        "Opportunity Sale Value (self estimated)",
+        "Year of Sale",
+        "Sale Pipeline Summary",
+        "Opp (Million)",
+        "Khóa kỳ",
+        "PIC → Dept (Permission)",
+        "Brand ID",
+        "Actual Sale Value (client confirmed)",
+        "Deal Name",
+        "PIC cũ (đã nghỉ)",
+        "PIC → Dept",
+        "Actual (Million)",
+        "Month of Sale",
+        "Mã Deal",
+        "Followers (Person)",
+        "Brand Category",
+        "PIC → Mã NV",
+        "Mã PIC (Excel)",
+        "PIC khác Deal",
+        "Quarter"
+      ],
+      "links": [
+        {
+          "field": "Client",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": false
+        },
+        {
+          "field": "Brand",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": true
+        },
+        {
+          "field": "Deal Name",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": false
+        }
+      ],
+      "purpose_hint": "Pipeline doanh số thực tế theo kỳ.",
+      "cluster": "pipeline_kpi"
+    },
+    "key_performance_index": {
+      "display_name": "Key Performance Index",
+      "table_id": "tbltFaCwzkgOqR9R",
+      "records_count": 76,
+      "field_count": 47,
+      "fields": [
+        "% KPI Q3",
+        "% KPI cả năm",
+        "Tình trạng",
+        "OKR cả năm",
+        "Tỉ lệ đạt OKR (%)",
+        "CRM · Phụ trách",
+        "% OKR cả năm",
+        "A-Q2",
+        "% KPI Q1",
+        "% OKR Q2",
+        "Chức danh",
+        "OKR Q2",
+        "Phòng",
+        "OKR Q1",
+        "A-Q4",
+        "Tên + BU",
+        "KPI cả năm",
+        "% OKR Q1",
+        "Tỉ lệ đạt KPI (%)",
+        "Ngày nghỉ việc",
+        "KPI Q3",
+        "Năm",
+        "Ngày onboard",
+        "% OKR Q4",
+        "Phòng (lọc quyền)",
+        "A-Q1",
+        "KPI Q4",
+        "Actual cá nhân cả năm",
+        "Là trưởng BU",
+        "BU",
+        "OKR Q3",
+        "CRM · Leader BU",
+        "% KPI Q2",
+        "A-Q3",
+        "OKR Q4",
+        "Nhân viên (Staff mới)",
+        "Họ tên",
+        "KPI Q1",
+        "Ngày chính thức",
+        "Mã NV",
+        "% KPI Q4",
+        "Actual cả năm",
+        "Họ tên (Staff)",
+        "Nhân viên",
+        "% OKR Q3",
+        "KPI Q2",
+        "Có KPI hoặc OKR"
+      ],
+      "links": [
+        {
+          "field": "Nhân viên (Staff mới)",
+          "target_table_id": "tblV9Si7b3hlPBGH",
+          "target_table_name": "Staff",
+          "multiple": false
+        }
+      ],
+      "purpose_hint": "Chỉ tiêu KPI sale.",
+      "cluster": "pipeline_kpi"
+    },
+    "staff": {
+      "display_name": "Staff",
+      "table_id": "tblV9Si7b3hlPBGH",
+      "records_count": 96,
+      "field_count": 26,
+      "fields": [
+        "Nhân viên",
+        "Quý lên BU Leader",
+        "Số tháng làm việc chính thức",
+        "Email",
+        "Năm lên BU leader",
+        "SĐT",
+        "Ngày vào",
+        "Ngày sinh",
+        "Cấp bậc",
+        "Giới tính",
+        "CRM · Leader BU",
+        "Ngày chính thức",
+        "Khu vực",
+        "BU",
+        "Ngày nghỉ việc",
+        "Dept",
+        "Họ tên",
+        "BU Leader",
+        "Mã PIC Excel",
+        "Tình trạng",
+        "Phòng",
+        "Mã KPI",
+        "Mã NV",
+        "Trung tâm",
+        "Khối",
+        "Chức danh"
+      ],
+      "links": [],
+      "purpose_hint": "Nhân sự sale / AM.",
+      "cluster": "staff"
+    },
+    "sale_pipeline_plan": {
+      "display_name": "Sale Pipeline (Plan)",
+      "table_id": "tblFPEYAm0ydFvLH",
+      "records_count": 153,
+      "field_count": 20,
+      "fields": [
+        "A tháng 2",
+        "Deal Department",
+        "Plan Summary",
+        "A quý",
+        "Còn thiếu",
+        "% đạt Plan",
+        "O tháng 1",
+        "A tháng 3",
+        "O tháng 2",
+        "A tháng 1",
+        "O tháng 3",
+        "Year",
+        "O quý",
+        "Trùng Plan",
+        "PIC (Person)",
+        "Quarter",
+        "Plan (VNĐ)",
+        "Client",
+        "Client (text)",
+        "Tháng đầu quý"
+      ],
+      "links": [
+        {
+          "field": "Client",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": false
+        }
+      ],
+      "purpose_hint": "Kế hoạch pipeline.",
+      "cluster": "pipeline_kpi"
+    },
+    "contact": {
+      "display_name": "Contact",
+      "table_id": "tbli3diQ5HmrQyzM",
+      "records_count": 165,
+      "field_count": 13,
+      "fields": [
+        "Chức vụ",
+        "CRM · Leader BU",
+        "Số điện thoại",
+        "Họ tên",
+        "Deal Management",
+        "Client",
+        "Người phụ trách",
+        "Email",
+        "Ghi chú",
+        "Tạo lúc",
+        "Nhãn phụ trách",
+        "Khách hàng",
+        "Hoạt động"
+      ],
+      "links": [
+        {
+          "field": "Deal Management",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": true
+        },
+        {
+          "field": "Client",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": true
+        },
+        {
+          "field": "Nhãn phụ trách",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": true
+        },
+        {
+          "field": "Hoạt động",
+          "target_table_id": "tbl3mVV5p8D6chPO",
+          "target_table_name": "Activity",
+          "multiple": true
+        }
+      ],
+      "purpose_hint": "Người liên hệ; email/SĐT; gắn Client & Brand.",
+      "cluster": "master_cbc"
+    },
+    "proposals": {
+      "display_name": "Proposals",
+      "table_id": "tblGnLU5pixu3IJN",
+      "records_count": 65,
+      "field_count": 24,
+      "fields": [
+        "Brief đầy đủ",
+        "Trạng thái",
+        "Cập nhật lúc",
+        "Cảnh báo",
+        "Tạo lúc",
+        "Dàn ý",
+        "Đánh giá",
+        "Mục tiêu proposal",
+        "Mã người tạo",
+        "Phiên bản playbook",
+        "Khách (ADSBIZ)",
+        "Người tạo",
+        "CRM · Leader BU",
+        "ADSBIZ (mã dòng)",
+        "Ngân sách / thời hạn",
+        "Số trang",
+        "Hoàn thành lúc",
+        "Ngành",
+        "Phản hồi lúc",
+        "Mã bản",
+        "Khách hàng",
+        "Loại đầu ra",
+        "Góp ý",
+        "Tài liệu tham khảo"
+      ],
+      "links": [
+        {
+          "field": "Khách (ADSBIZ)",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": true
+        }
+      ],
+      "purpose_hint": "Đề xuất / proposal trước hợp đồng.",
+      "cluster": "contract"
+    },
+    "client": {
+      "display_name": "Client",
+      "table_id": "tblIJyFDviNKGjty",
+      "records_count": 560,
+      "field_count": 17,
+      "fields": [
+        "CLIENT_BUSINESS_POLICY",
+        "AM phụ trách",
+        "Số hợp đồng",
+        "Mã khách hàng",
+        "Ngày tạo",
+        "Client Type",
+        "Ghi chú",
+        "Tần suất booking (lần/năm)",
+        "Tổng giá trị HĐ đã ký (VND)",
+        "Client Commission (%)",
+        "Deals",
+        "Contact",
+        "Advertisers được đại diện",
+        "Contracts",
+        "Tên pháp nhân",
+        "Brand sở hữu",
+        "Mã số thuế"
+      ],
+      "links": [
+        {
+          "field": "Deals",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": true
+        },
+        {
+          "field": "Contact",
+          "target_table_id": "tbli3diQ5HmrQyzM",
+          "target_table_name": "Contact",
+          "multiple": true
+        },
+        {
+          "field": "Advertisers được đại diện",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": true
+        },
+        {
+          "field": "Contracts",
+          "target_table_id": "tblJerKhktqLsc67",
+          "target_table_name": "Contract",
+          "multiple": true
+        },
+        {
+          "field": "Brand sở hữu",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": true
+        }
+      ],
+      "purpose_hint": "Pháp nhân khách hàng / agency; MST, loại, AM.",
+      "cluster": "master_cbc"
+    },
+    "brand": {
+      "display_name": "Brand",
+      "table_id": "tbl2z8FtOMoq9DNQ",
+      "records_count": 647,
+      "field_count": 16,
+      "fields": [
+        "Đại lý đại diện",
+        "Logo",
+        "brand_category_id",
+        "info",
+        "Ngành hàng",
+        "classification_tags",
+        "created_date",
+        "id",
+        "name",
+        "customer_id",
+        "Người liên hệ",
+        "category",
+        "Client chủ quản",
+        "Parent items",
+        "Số Deal",
+        "brandid"
+      ],
+      "links": [
+        {
+          "field": "Đại lý đại diện",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": true
+        },
+        {
+          "field": "Ngành hàng",
+          "target_table_id": "tbl0uatRPclm1y49",
+          "target_table_name": "Brand Category",
+          "multiple": false
+        },
+        {
+          "field": "Người liên hệ",
+          "target_table_id": "tbli3diQ5HmrQyzM",
+          "target_table_name": "Contact",
+          "multiple": true
+        },
+        {
+          "field": "Client chủ quản",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": true
+        },
+        {
+          "field": "Parent items",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": false
+        }
+      ],
+      "purpose_hint": "Nhãn quảng cáo; ngành, logo; client chủ hoặc đại lý.",
+      "cluster": "master_cbc"
+    },
+    "contract": {
+      "display_name": "Contract",
+      "table_id": "tblJerKhktqLsc67",
+      "records_count": 339,
+      "field_count": 36,
+      "fields": [
+        "ID Media Plan",
+        "Mã HĐ",
+        "updated_at",
+        "Deal",
+        "Ngày hiệu lực",
+        "contract_id",
+        "Trạng thái hợp đồng",
+        "Tên KH (khác)",
+        "file_url",
+        "Giá trị HĐ",
+        "note",
+        "Loại HĐ",
+        "ID Sale",
+        "ID brand",
+        "Tên brand",
+        "Phân loại HĐ",
+        "ID KH",
+        "Tên HĐ",
+        "Loại KH",
+        "order_no",
+        "Phân loại Phụ lục",
+        "ID Cơ hội",
+        "Tên KH",
+        "Tỷ lệ khả thi",
+        "Mô tả",
+        "Kênh bán hàng",
+        "CRM · Leader BU",
+        "ID HĐ cha",
+        "Ngày hết hạn",
+        "Đơn vị tiền tệ",
+        "ID Staff vận hành",
+        "Client",
+        "booking_id",
+        "created_at",
+        "Thị trường",
+        "Ngày ký"
+      ],
+      "links": [
+        {
+          "field": "Deal",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": false
+        },
+        {
+          "field": "Client",
+          "target_table_id": "tblIJyFDviNKGjty",
+          "target_table_name": "Client",
+          "multiple": true
+        }
+      ],
+      "purpose_hint": "Hợp đồng đã ký; gắn Client.",
+      "cluster": "contract"
+    },
+    "brand_category": {
+      "display_name": "Brand Category",
+      "table_id": "tbl0uatRPclm1y49",
+      "records_count": 25,
+      "field_count": 6,
+      "fields": [
+        "Số nhãn",
+        "Tên ngành",
+        "Mã ngành",
+        "Thẻ ADSBIZ tương ứng",
+        "Mô tả",
+        "Danh sách nhãn"
+      ],
+      "links": [
+        {
+          "field": "Danh sách nhãn",
+          "target_table_id": "tbl2z8FtOMoq9DNQ",
+          "target_table_name": "Brand",
+          "multiple": true
+        }
+      ],
+      "purpose_hint": "Nhãn quảng cáo; ngành, logo; client chủ hoặc đại lý.",
+      "cluster": "master_cbc"
+    },
+    "activity": {
+      "display_name": "Activity",
+      "table_id": "tbl3mVV5p8D6chPO",
+      "records_count": 2,
+      "field_count": 11,
+      "fields": [
+        "CRM · Leader BU",
+        "Kết thúc",
+        "Contact",
+        "Mô tả",
+        "Loại",
+        "Tiêu đề",
+        "Mức độ ưu tiên",
+        "Bắt đầu",
+        "Trạng thái",
+        "Người phụ trách",
+        "Deal"
+      ],
+      "links": [
+        {
+          "field": "Contact",
+          "target_table_id": "tbli3diQ5HmrQyzM",
+          "target_table_name": "Contact",
+          "multiple": true
+        },
+        {
+          "field": "Deal",
+          "target_table_id": "tblHgm06LeDFakQD",
+          "target_table_name": "Deal Management",
+          "multiple": true
+        }
+      ],
+      "purpose_hint": "Hoạt động chăm sóc (call, meeting) gắn Contact.",
+      "cluster": "activity"
+    },
+    "deal_management_metrics": {
+      "display_name": "Deal Management Metrics",
+      "table_id": "tblWsVVQlOKiQmdH",
+      "records_count": 1,
+      "field_count": 2,
+      "fields": [
+        "Tỷ lệ thắng",
+        "ID"
+      ],
+      "links": [],
+      "purpose_hint": "Hồ sơ deal/opportunity trung tâm; link Client, Brand, Contact, Staff.",
+      "cluster": "deal"
+    },
+    "doanh_thu_gross_aap": {
+      "display_name": "Doanh thu Gross - AAP",
+      "table_id": "tbli8laLkiIA1kXd",
+      "records_count": 4,
+      "field_count": 4,
+      "fields": [
+        "Số Gross",
+        "Số Net",
+        "Số Gross (Million)",
+        "Năm ký"
+      ],
+      "links": [],
+      "purpose_hint": "Xem links trong inventory để suy vai trò.",
+      "cluster": "other"
+    }
+  }
+}

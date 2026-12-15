@@ -66,6 +66,16 @@ def _jwt_secret() -> str | None:
         if val:
             return val
     path = os.environ.get("AWING_JWT_KEY_FILE", "").strip()
+    if not path:
+        from awing_base.resolve import awing_repo_root
+
+        default = awing_repo_root() / "config" / "jwt" / "key"
+        if default.is_file():
+            path = str(default)
+    elif not os.path.isabs(path):
+        from awing_base.resolve import awing_repo_root
+
+        path = str(awing_repo_root() / path)
     if path and os.path.isfile(path):
         return open(path, encoding="utf-8").read().strip()
     return None

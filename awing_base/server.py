@@ -11,7 +11,15 @@ from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 
 from awing_base.jwt_auth import jwt_auth_from_env, jwt_enabled
-from awing_base.resolve import awing_repo_root, default_catalog_alias, ensure_repo_on_path, load_catalog_context
+from awing_base.resolve import (
+    awing_repo_root,
+    default_catalog_alias,
+    ensure_repo_on_path,
+    load_catalog_context,
+    load_package_env,
+)
+
+load_package_env()
 
 ensure_repo_on_path()
 
