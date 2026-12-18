@@ -1,145 +1,95 @@
-# Triển khai `awing-base` MCP trên máy khác
+# Triển khai `awing-base` (một thư mục)
 
-MCP server đọc **metadata** trong `config/bases/` và gọi **Lark qua `lark-cli`** trên máy chạy server. Agent kết nối qua **stdio** hoặc **HTTP** (`/mcp`).
+Không cần clone monorepo Lark-awing. Toàn bộ catalog + agent nằm trong repo này.
 
 ## Yêu cầu
 
 | Thành phần | Ghi chú |
 |------------|---------|
-| Python | **3.11+** |
-| `lark-cli` | Trên `PATH`, đã `lark-cli auth login` (user có quyền Base) |
-| Mạng | Ra Lark Suite (máy chạy server) |
-| Repo / tarball | `tools/base_agent`, `config/bases`, `mcp-servers/awing-base` |
+| Python | 3.11+ |
+| `lark-cli` | `lark-cli auth login` — user có quyền Base CRM |
+| Git | `git clone git@github.com:win95/awing-base.git` |
 
-## Cách 1 — Git clone (khuyến nghị)
-
-```bash
-git clone <url-repo> Lark-awing
-cd Lark-awing
-./scripts/install-awing-base-mcp.sh install
-```
-
-Chỉnh `config/awing-base.env` (tạo tự động từ `.example`):
+## Cài đặt
 
 ```bash
-AWING_REPO=/path/to/Lark-awing
-AWING_BASE_CATALOG=sales-crm-full
-AWING_BASE_TOKEN=<base_token>          # hoặc AWING_BASE_URL=https://.../base/TOKEN
-AWING_MCP_PORT=8008                    # tùy client
-```
+git clone git@github.com:win95/awing-base.git
+cd awing-base
+cp config/awing-base.env.example config/awing-base.env
+# Sửa AWING_BASE_TOKEN hoặc AWING_BASE_URL trong config/awing-base.env
 
-```bash
+python3 -m venv .venv
+.venv/bin/pip install -e .
 lark-cli auth login
-./scripts/install-awing-base-mcp.sh verify
+./scripts/gen-jwt-key.sh    # nếu dùng HTTP + JWT
 ```
 
-## Cách 2 — Tarball (không cần git trên máy đích)
-
-Trên máy nguồn:
+## Chạy
 
 ```bash
-./scripts/package-awing-base.sh
-# → dist/lark-awing-awing-base-YYYYMMDD.tar.gz
+# CRM + Lark official MCP (task/IM/bitable)
+./scripts/start-all.sh
+
+# Chỉ CRM (foreground)
+./scripts/run-local-http.sh
+
+# Nền: tools bot (Docker) + CRM
+./scripts/start-all.sh -d
+./scripts/stop-all.sh
+
+./scripts/mint-mcp-jwt.sh my-laptop   # Bearer cho awing-base HTTP
 ```
 
-Copy file sang máy đích, giải nén **giữ cấu trúc thư mục** (tar chứa path từ root repo):
+Trước `start-all`: cấu hình `mcp-tools-bot/config/mcp-tools-bot.env` + `config/secrets/lark_app_secret` (hoặc `start-all` bỏ qua bot nếu thiếu).
 
-```bash
-mkdir -p ~/Lark-awing
-cd ~/Lark-awing
-tar -xzf /path/to/lark-awing-awing-base-*.tar.gz
-./scripts/install-awing-base-mcp.sh install
-# chỉnh config/awing-base.env → AWING_REPO=$PWD
-```
+| Service | Bind | URL (host) | URL (từ container Docker) |
+|---------|------|------------|-----------------------------|
+| awing-base | `0.0.0.0:8008` | `http://127.0.0.1:8008/mcp` | `http://host.docker.internal:8008/mcp` |
+| mcp_tools_bot | `0.0.0.0:3003` | `http://127.0.0.1:3003/mcp` | `http://host.docker.internal:3003/mcp` |
 
-## Chạy server
+Cả hai publish ra mọi interface trên host (giống `lark-mcp --host 0.0.0.0`). Compose bot có `extra_hosts: host.docker.internal:host-gateway` — không cần proxy `18008` riêng nếu awing-base đang bind `0.0.0.0:8008`.
 
-### HTTP (OpenCode / client remote)
+`docker compose up -d` (thư mục gốc awing-base) = chỉ **mcp_tools_bot**; CRM vẫn `./scripts/run-local-http.sh` hoặc `./scripts/start-all.sh`.
 
-```bash
-cd /path/to/Lark-awing
-./scripts/gen-jwt-key.sh                    # 1 lần
-AWING_MCP_PORT=8008 ./mcp-servers/awing-base/scripts/run-local-http.sh
-# → http://127.0.0.1:8008/mcp
-```
-
-**JWT (Bearer):** Khi có `config/jwt/key` hoặc `AWING_MCP_JWT_SECRET`, HTTP bật auth (`AWING_MCP_JWT_ENABLED=1` mặc định trong `run-local-http.sh`). Client gửi header:
-
-```http
-Authorization: Bearer <token>
-```
-
-Tạo token:
-
-```bash
-./scripts/mint-mcp-jwt.sh my-client
-```
-
-`stdio` transport **không** dùng JWT. `POST /mcp` trả **200** kể cả lỗi tool; **401** khi thiếu/sai Bearer.
-
-Chạy nền + log:
-
-```bash
-mkdir -p /tmp/opencode
-nohup env AWING_MCP_PORT=8008 ./mcp-servers/awing-base/scripts/run-local-http.sh \
-  >> /tmp/opencode/awing-base.log 2>&1 &
-```
-
-### stdio (Cursor / Claude Desktop spawn process)
+### Cursor (stdio)
 
 ```json
 {
   "mcpServers": {
     "awing-base": {
-      "command": "/path/to/Lark-awing/mcp-servers/awing-base/.venv/bin/awing-base-mcp",
+      "command": "/path/to/awing-base/.venv/bin/awing-base-mcp",
       "env": {
-        "AWING_REPO": "/path/to/Lark-awing",
-        "AWING_BASE_CATALOG": "sales-crm-full",
-        "AWING_BASE_TOKEN": "<token>"
+        "AWING_BASE_CATALOG": "sales-crm-full"
       }
     }
   }
 }
 ```
 
-### systemd (user service, tùy chọn)
+`config/awing-base.env` được đọc tự động nếu process chạy từ thư mục gói (hoặc set `AWING_ENV_FILE`).
 
-```bash
-cp mcp-servers/awing-base/deploy/awing-base-mcp.service.example \
-   ~/.config/systemd/user/awing-base-mcp.service
-# Sửa WorkingDirectory và EnvironmentFile trong file
-systemctl --user daemon-reload
-systemctl --user enable --now awing-base-mcp.service
+## Cấu trúc trong gói
+
+```text
+awing-base/
+├── awing_base/          # MCP CRM
+├── mcp-tools-bot/       # Docker official lark-mcp
+├── tools/base_agent/
+├── config/bases/
+├── config/awing-base.env
+├── skills/
+└── scripts/start-all.sh · run-local-http.sh · stop-all.sh
 ```
 
-## Đổi Lark Base (staging / production)
+## Đổi Lark Base
 
-Không sửa JSON catalog nếu **cùng schema** (clone):
+Sửa `AWING_BASE_TOKEN` / `AWING_BASE_URL` trong `config/awing-base.env`. Base khác schema → `base_explore(refresh=true)` rồi cập nhật file trong `config/bases/`.
 
-```bash
-export AWING_BASE_TOKEN=OtherBaseToken
-# hoặc trong config/awing-base.env
-```
+## Lỗi thường gặp
 
-Base **khác cấu trúc bảng** → cần catalog/inventory mới (`base_explore` + `refresh` hoặc copy `config/bases/*.json`).
-
-## Kiểm tra sau cài
-
-```bash
-./scripts/install-awing-base-mcp.sh verify
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8008/mcp   # khi HTTP đang chạy
-```
-
-Agent: đọc playbook `awing-base://skill` và (quản lý) `awing-base://manager`.
-
-## Khắc sự cố
-
-| Triệu chứng | Xử lý |
-|-------------|--------|
-| `No module named tools.base_agent` | `AWING_REPO` trỏ đúng root repo |
-| `missing base_token` | `AWING_BASE_TOKEN` hoặc token trong catalog |
-| `write_policy=null` | Dùng `AWING_BASE_CATALOG=sales-crm-full` hoặc `catalog_alias` trên tool |
-| MCP cũ / thiếu tool | Restart server sau khi cập nhật code |
-| `lark-cli` lỗi quyền | `lark-cli doctor`, login lại user đúng tenant |
-
-Chi tiết tool: [README.md](README.md) · [skills/awing-base/SKILL.md](skills/awing-base/SKILL.md).
+| Lỗi | Cách xử lý |
+|-----|-----------|
+| `No module named tools.base_agent` | Chạy từ đúng thư mục clone; không xóa `tools/` |
+| `missing base_token` | Điền token/URL trong `config/awing-base.env` |
+| `jwt=off` / 401 | `./scripts/gen-jwt-key.sh` + header Bearer |
+| `not_found` table | `base_explore` refresh inventory sau đổi Base |

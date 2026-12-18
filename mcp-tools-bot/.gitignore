@@ -1,0 +1,3 @@
+config/mcp-tools-bot.env
+config/secrets/lark_app_secret
+.idea/

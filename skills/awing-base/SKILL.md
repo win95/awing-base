@@ -20,6 +20,7 @@ Agent kết nối trực tiếp MCP server (không qua skill loader của OpenCo
 - resource `awing-base://skill`, hoặc tool `base_skill({})`
 - tham khảo thêm `awing-base://skill/tables`, `.../tools`, `.../recipes` (hoặc `base_skill({name:"tables"})`)
 - **quy trình & form Lark (chính thức):** `awing-base://skill/user-guide-crm`, dashboard: `.../user-guide-dashboard` — `base_skill({name:"user-guide-crm"})`
+- **Lark Task / IM / bitable (MCP riêng `mcp_tools_bot`):** `mcp_tools_bot_skill({})` hoặc `awing-base://mcp-tools-bot/skill` — không thay thế CRM trên server này.
 
 ## Luồng nghiệp vụ CRM (tài liệu Awing)
 

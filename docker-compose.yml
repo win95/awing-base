@@ -1,0 +1,7 @@
+# Stack MCP: mcp_tools_bot (Docker) + awing-base (host Python, bind 0.0.0.0:8008).
+# Khởi động bot: docker compose up -d
+# Khởi động CRM:  ./scripts/run-local-http.sh   hoặc  ./scripts/start-all.sh
+name: awing-mcp
+
+include:
+  - path: mcp-tools-bot/docker-compose.yml

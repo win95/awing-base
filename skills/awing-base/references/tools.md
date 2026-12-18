@@ -1,6 +1,6 @@
 # Tool reference — MCP `awing-base`
 
-Kết nối: `http://127.0.0.1:8008/mcp` (hoặc `AWING_MCP_PORT`). Danh tính: user (`lark-cli auth login`).
+Kết nối: `http://127.0.0.1:8008/mcp` (bind `0.0.0.0`, port `AWING_MCP_PORT`). Từ container: `http://host.docker.internal:8008/mcp`. Danh tính: user (`lark-cli auth login`).
 
 **Env (đổi Base):** `AWING_BASE_TOKEN`, `AWING_BASE_URL`, `AWING_BASE_CATALOG`, `AWING_REPO` — xem `config/awing-base.env.example`.
 

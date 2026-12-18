@@ -7,9 +7,9 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=/path/to/Lark-awing
 EnvironmentFile=/path/to/Lark-awing/config/awing-base.env
-Environment=AWING_MCP_HOST=127.0.0.1
+Environment=AWING_MCP_HOST=0.0.0.0
 Environment=AWING_MCP_PORT=8008
-ExecStart=/path/to/Lark-awing/mcp-servers/awing-base/.venv/bin/python -m awing_base.server --transport streamable-http --host 127.0.0.1 --port 8008
+ExecStart=/path/to/awing-base/.venv/bin/python -m awing_base.server --transport streamable-http --host 0.0.0.0 --port 8008
 Restart=on-failure
 RestartSec=5
 

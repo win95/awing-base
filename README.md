@@ -1,39 +1,53 @@
 # awing-base MCP server
 
-MCP server bọc `tools/base_agent` + **`lark-cli base`** (không gọi Open API trực tiếp).
+MCP server + **`lark-cli base`** (không gọi Open API trực tiếp). **Gói tự chứa:** `tools/base_agent`, `config/bases` — không cần monorepo bên ngoài.
 
-**Cài trên máy khác:** [DEPLOY.md](DEPLOY.md) · `./scripts/package-awing-base.sh` · `./scripts/install-awing-base-mcp.sh`
+**Người dùng:** [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md) · **Triển khai:** [DEPLOY.md](DEPLOY.md)
 
 ## Yêu cầu
 
 - Python 3.11+
-- `lark-cli` trên `PATH` và đã `lark-cli auth login` (user)
-- Repo `Lark-awing` với `config/bases/sales-crm-cbc.json`
+- `lark-cli` + `lark-cli auth login`
+- OpenSSL (tạo JWT key)
 
-## Cài đặt
+## Cài đặt (một thư mục, máy mới)
 
 ```bash
-cd mcp-servers/awing-base
-python3 -m venv .venv
-.venv/bin/pip install -e .
+cd awing-base   # clone git@github.com:win95/awing-base.git
+cp config/awing-base.env.example config/awing-base.env   # sửa token Base
+python3 -m venv .venv && .venv/bin/pip install -e .
+./scripts/gen-jwt-key.sh          # tùy chọn, cho HTTP
+lark-cli auth login
 ```
 
-## Chạy stdio (client spawn process)
+## Chạy HTTP (+ Lark tools bot)
 
 ```bash
-export AWING_REPO=/home/ductn/Awing/Lark-awing
+# Cả CRM (8008) + mcp_tools_bot Docker (3003)
+./scripts/start-all.sh
+
+# Chỉ CRM
+./scripts/run-local-http.sh
+
+./scripts/stop-all.sh          # dừng cả hai (khi đã chạy -d)
+```
+
+| MCP | URL |
+|-----|-----|
+| awing-base | `http://127.0.0.1:8008/mcp` (bind `0.0.0.0:8008`) |
+| mcp_tools_bot | `http://127.0.0.1:3003/mcp` (bind `0.0.0.0:3003`) |
+
+Từ container: `http://host.docker.internal:<port>/mcp` (xem `DEPLOY.md`).
+
+Cấu hình tools bot: `mcp-tools-bot/config/` (xem [mcp-tools-bot/README.md](mcp-tools-bot/README.md)).
+
+## Chạy stdio (Cursor spawn)
+
+```bash
 .venv/bin/awing-base-mcp
 ```
 
-## Chạy HTTP trên localhost (Streamable HTTP)
-
-```bash
-export AWING_REPO=/home/ductn/Awing/Lark-awing
-./scripts/run-local-http.sh
-# → http://127.0.0.1:8765/mcp
-```
-
-Tuỳ chỉnh: `AWING_MCP_HOST`, `AWING_MCP_PORT` (mặc định `8765`).
+Tuỳ chỉnh: `AWING_MCP_HOST` (mặc định `0.0.0.0`), `AWING_MCP_PORT` (mặc định `8008` qua `run-local-http.sh`).
 
 ```bash
 .venv/bin/python -m awing_base.server --transport streamable-http --host 127.0.0.1 --port 8765
@@ -44,19 +58,16 @@ Tuỳ chỉnh: `AWING_MCP_HOST`, `AWING_MCP_PORT` (mặc định `8765`).
 
 ## Biến môi trường
 
-File mẫu: [`config/awing-base.env.example`](../../config/awing-base.env.example) → copy `config/awing-base.env`.
-
-Script `scripts/load-awing-base-env.sh` được gọi từ `run-local-http.sh` và `base-agent.sh`.
+File: `config/awing-base.env` (copy từ [config/awing-base.env.example](config/awing-base.env.example)).
 
 | Biến | Mặc định | Ý nghĩa |
 |------|----------|---------|
-| `AWING_ENV_FILE` | `config/awing-base.env` | File env tuỳ chỉnh |
-| `AWING_REPO` | auto | Root repo |
-| `AWING_BASE_CATALOG` | `sales-crm-cbc` (script) / `sales-crm-full` (code MCP) | `config/bases/<alias>.json` |
+| `AWING_REPO` | thư mục `awing-base` | Chỉ override khi đặt gói lạ chỗ |
+| `AWING_BASE_CATALOG` | `sales-crm-full` | `config/bases/<alias>.json` |
 | **`AWING_BASE_TOKEN`** | (trong catalog JSON) | **Đổi Lark Base** — ghi đè `base_token` |
 | **`AWING_BASE_URL`** | — | URL base; resolve token qua `lark-cli` nếu không set token |
 | `AWING_LARK_IDENTITY` | `user` trong catalog | `lark-cli --as` |
-| `AWING_MCP_HOST` / `AWING_MCP_PORT` | `127.0.0.1` / `8765` | HTTP MCP |
+| `AWING_MCP_HOST` / `AWING_MCP_PORT` | `0.0.0.0` / `8008` | HTTP MCP |
 | `AWING_JWT_KEY_FILE` | `config/jwt/key` | Secret HS256 (nếu dùng) |
 
 Alias tương thích: `LARK_BASE_CATALOG`, `LARK_BASE_TOKEN`, `LARK_BASE_URL`, `LARK_IDENTITY`.

@@ -1,0 +1,150 @@
+{
+  "$schema": "internal://base-agent/catalog-v1",
+  "updated_at": "2026-12-14",
+  "inventory_file": "sales-crm-inventory.json",
+  "blocks_inventory_file": "sales-crm-blocks.json",
+  "alias": "sales_crm_full",
+  "name": "Sales CRM (full data plane)",
+  "base_token": "DCE0bCzXYapvV0sePoOjk3napKf",
+  "base_url": "https://qjpwp72tlaxx.jp.larksuite.com/base/DCE0bCzXYapvV0sePoOjk3napKf",
+  "identity_default": "user",
+  "write_policy": "table_allowlist",
+  "write_deny_clusters": [
+    "sandbox"
+  ],
+  "write_table_allowlist": [
+    "client",
+    "brand",
+    "contact",
+    "brand_category",
+    "deal_management",
+    "contract",
+    "proposals",
+    "staff",
+    "activity",
+    "key_performance_index",
+    "sale_pipeline_opp_actual",
+    "sale_pipeline_plan"
+  ],
+  "scope_phase": [
+    "client",
+    "brand",
+    "contact",
+    "brand_category",
+    "deal_management",
+    "contract",
+    "proposals",
+    "staff",
+    "activity"
+  ],
+  "domain_summary": "Full Sales CRM base: CBC master data, Deal hub, pipeline/KPI, contract. Read all 18 tables via inventory; write on production allowlist only (not sandbox).",
+  "relations": [
+    {
+      "from": "client",
+      "field": "Brand sở hữu",
+      "to": "brand",
+      "cardinality": "1:N"
+    },
+    {
+      "from": "client",
+      "field": "Contact",
+      "to": "contact",
+      "cardinality": "1:N"
+    },
+    {
+      "from": "deal_management",
+      "field": "Client Name",
+      "to": "client",
+      "cardinality": "N:1"
+    },
+    {
+      "from": "deal_management",
+      "field": "Brand Name",
+      "to": "brand",
+      "cardinality": "N:1"
+    },
+    {
+      "from": "deal_management",
+      "field": "Contact",
+      "to": "contact",
+      "cardinality": "N:M"
+    }
+  ],
+  "tables": {
+    "client": {
+      "display_name": "Client",
+      "table_id": "tblIJyFDviNKGjty",
+      "purpose": "Pháp nhân / đối tác thương mại",
+      "primary_label_fields": [
+        "Tên pháp nhân",
+        "Mã khách hàng"
+      ],
+      "search_fields": [
+        "Tên pháp nhân",
+        "Mã khách hàng",
+        "Ghi chú"
+      ]
+    },
+    "brand": {
+      "display_name": "Brand",
+      "table_id": "tbl2z8FtOMoq9DNQ",
+      "purpose": "Nhãn quảng cáo",
+      "primary_label_fields": [
+        "name",
+        "id"
+      ],
+      "search_fields": [
+        "name",
+        "info"
+      ]
+    },
+    "contact": {
+      "display_name": "Contact",
+      "table_id": "tbli3diQ5HmrQyzM",
+      "purpose": "Người liên hệ",
+      "primary_label_fields": [
+        "Họ tên",
+        "Email"
+      ],
+      "search_fields": [
+        "Họ tên",
+        "Email",
+        "Số điện thoại"
+      ]
+    },
+    "brand_category": {
+      "display_name": "Brand Category",
+      "table_id": "tbl0uatRPclm1y49",
+      "purpose": "Danh mục ngành hàng",
+      "primary_label_fields": [
+        "Tên ngành",
+        "Mã ngành"
+      ],
+      "search_fields": [
+        "Tên ngành",
+        "Mã ngành"
+      ]
+    },
+    "deal_management": {
+      "display_name": "Deal Management",
+      "table_id": "tblHgm06LeDFakQD",
+      "purpose": "Hồ sơ deal/opportunity trung tâm",
+      "primary_label_fields": [
+        "Deal Name",
+        "Client Name"
+      ],
+      "search_fields": [
+        "Deal Name",
+        "Summary Desc",
+        "Client Name",
+        "Brand Name"
+      ],
+      "list_view_hints": {
+        "all_grid": "vew5OcvSDs",
+        "by_stages_kanban": "vewMfNTMm4",
+        "by_client_grid": "vewW6YD8js",
+        "note": "Không view mặc định trong code — truyền view_id khi gọi base_record_read mode=list"
+      }
+    }
+  }
+}
