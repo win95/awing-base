@@ -210,6 +210,7 @@ def record_list(
     filter_json: str | None = None,
     view_id: str | None = None,
     field_names: list[str] | None = None,
+    offset: int | None = None,
 ) -> dict[str, Any]:
     ref = resolve_table_ref(catalog, table_key)
     args = [
@@ -228,6 +229,8 @@ def record_list(
         args.extend(["--filter-json", filter_json])
     if view_id:
         args.extend(["--view-id", view_id])
+    if offset:
+        args.extend(["--offset", str(int(offset))])
     if field_names:
         for fn in field_names:
             args.extend(["--field-id", fn])
@@ -396,7 +399,23 @@ def view_list(catalog: dict[str, Any], table_key: str) -> dict[str, Any]:
     return {"table_key": ref["table_key"], "data": data.get("data")}
 
 
+def _dsl_table_ids(catalog: dict[str, Any], dsl_json: str) -> str:
+    """``datasource.table.tableId`` may name a table (``deal_management``):
+    swap in the id of the Base in use, so recipes work on any copy."""
+    try:
+        dsl = json.loads(dsl_json)
+        table = ((dsl.get("datasource") or {}).get("table")) or {}
+        ref = str(table.get("tableId") or "")
+        if ref and not ref.startswith("tbl"):
+            table["tableId"] = resolve_table_ref(catalog, ref)["table_id"]
+            return json.dumps(dsl, ensure_ascii=False)
+    except (ValueError, KeyError, AttributeError):
+        pass
+    return dsl_json
+
+
 def data_query(catalog: dict[str, Any], dsl_json: str) -> dict[str, Any]:
+    dsl_json = _dsl_table_ids(catalog, dsl_json)
     data = _run_lark(
         "+data-query",
         "--base-token",

@@ -16,6 +16,43 @@ def _slug(name: str) -> str:
     return s.strip("_")
 
 
+# Live table ids per Base token: a copied Base (sandbox) keeps table names
+# but gets new table ids, so ids are looked up by name in the Base in use.
+_LIVE_IDS: dict[str, dict[str, str]] = {}
+
+
+def live_table_ids(catalog: dict[str, Any]) -> dict[str, str]:
+    """{lowercase table name: table_id} of the current Base, cached per token."""
+    token = str(catalog.get("base_token") or "")
+    if not token:
+        return {}
+    if token in _LIVE_IDS:
+        return _LIVE_IDS[token]
+    found: dict[str, str] = {}
+    try:
+        data = _run_lark(
+            "+table-list", "--base-token", token, "--json", "--as", catalog.get("identity_default", "user")
+        )
+
+        def walk(node: Any) -> None:
+            if isinstance(node, dict):
+                tid = node.get("table_id") or (node.get("id") if str(node.get("id", "")).startswith("tbl") else None)
+                name = node.get("name") or node.get("table_name")
+                if tid and name:
+                    found[str(name).strip().lower()] = str(tid)
+                for v in node.values():
+                    walk(v)
+            elif isinstance(node, list):
+                for v in node:
+                    walk(v)
+
+        walk(data)
+    except Exception:  # noqa: BLE001 — fall back to catalog ids
+        return {}
+    _LIVE_IDS[token] = found
+    return found
+
+
 def resolve_table_ref(catalog: dict[str, Any], name_or_key: str) -> dict[str, Any]:
     inv = load_inventory(catalog)
     inv_tables = inv.get("tables") or {}
@@ -45,8 +82,14 @@ def resolve_table_ref(catalog: dict[str, Any], name_or_key: str) -> dict[str, An
 
     inv_row = inv_tables.get(key, {})
     cat_row = catalog.get("tables", {}).get(key, {})
-    # Inventory is refreshed per base (explore); catalog table_id may be stale after AWING_BASE_TOKEN swap.
-    table_id = inv_row.get("table_id") or cat_row.get("table_id")
+    # Catalog / inventory ids belong to the Base they were explored from;
+    # after an AWING_BASE_TOKEN swap (e.g. a sandbox copy) resolve by name.
+    display = cat_row.get("display_name") or inv_row.get("display_name") or ""
+    table_id = (
+        live_table_ids(catalog).get(display.strip().lower())
+        or inv_row.get("table_id")
+        or cat_row.get("table_id")
+    )
     if not table_id:
         raise KeyError(f"No table_id for {key}")
 
@@ -73,6 +116,12 @@ def table_id_to_key(catalog: dict[str, Any], table_id: str) -> str | None:
     for key, row in inv.get("tables", {}).items():
         if row.get("table_id") == table_id:
             return key
+    # Live id of the current Base (sandbox copy): match through the name.
+    live = live_table_ids(catalog)
+    for source in (catalog.get("tables", {}), inv.get("tables", {})):
+        for key, row in source.items():
+            if live.get(str(row.get("display_name", "")).strip().lower()) == table_id:
+                return key
     return None
 
 

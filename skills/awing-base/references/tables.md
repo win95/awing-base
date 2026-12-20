@@ -19,26 +19,28 @@ Snapshot ghi chú: 2026-12-11 (Base production 18 bảng). Base khác (vd. 14 b�
 
 ## Bảng & cluster
 
-| Key | Table ID | Display | Cluster |
-|---|---|---|---|
-| `client` | `tblNuN7en0nWgJYL` | Client | master_cbc |
-| `brand` | `tbl9aD9tjWSY8UIo` | Brand | master_cbc |
-| `contact` | `tblAV5SPONsbiVbt` | Contact | master_cbc |
-| `brand_category` | `tbl437SrZUo7h9Tg` | Brand Category | master_cbc |
-| `deal_management` | `tblTap3bFsgJTVko` | Deal Management | deal |
-| `contract` | `tblDeKj1iSujVF7A` | Contract | contract |
-| `proposals` | `tbl9aYuv2ddvh79m` | Proposals | contract |
-| `activity` | `tbldjZoBBhqCAbyc` | Activity | activity |
-| `staff` | `tblIdCzd5h5Mqgfc` | Staff (mới) | staff |
-| `key_performance_index` | `tbler2hgR5TxWKjZ` | Key Performance Index | pipeline_kpi |
-| `sale_pipeline_opp_actual` | `tblUCoFPYaLyr8wP` | Sale Pipeline (Opp Actual) | pipeline_kpi |
-| `sale_pipeline_plan` | `tbl2Rpt8Pyfr0aWm` | Sale Pipeline (Plan) | pipeline_kpi |
-| `deal_management_test` | `tbliFa9xB6WcZPAH` | Deal Management Test | sandbox |
-| `sale_pipeline_test` | `tblLKeeBhvRSmpkD` | Sale Pipeline Test | sandbox |
-| `kpi_test` | `tblC6xbsx9xMjogw` | KPI Test | sandbox |
-| `client_test` | `tbl1xLgmghYscPFW` | Client Test | sandbox |
-| `brand_test` | `tblXAsbciruQZiCG` | Brand Test | sandbox |
-| `contact_test` | `tblSbRZ4FElnfjom` | Contact Test | sandbox |
+Mã bảng (`tbl…`) khác nhau giữa Base thật và bản sao (sandbox): luôn gọi tool bằng **key** dưới đây, server tự tra mã của Base đang dùng.
+
+| Key | Display | Cluster |
+|---|---|---|
+| `client` | Client | master_cbc |
+| `brand` | Brand | master_cbc |
+| `contact` | Contact | master_cbc |
+| `brand_category` | Brand Category | master_cbc |
+| `deal_management` | Deal Management | deal |
+| `contract` | Contract | contract |
+| `proposals` | Proposals | contract |
+| `activity` | Activity | activity |
+| `staff` | Staff (mới) | staff |
+| `key_performance_index` | Key Performance Index | pipeline_kpi |
+| `sale_pipeline_opp_actual` | Sale Pipeline (Opp Actual) | pipeline_kpi |
+| `sale_pipeline_plan` | Sale Pipeline (Plan) | pipeline_kpi |
+| `deal_management_test` | Deal Management Test | sandbox |
+| `sale_pipeline_test` | Sale Pipeline Test | sandbox |
+| `kpi_test` | KPI Test | sandbox |
+| `client_test` | Client Test | sandbox |
+| `brand_test` | Brand Test | sandbox |
+| `contact_test` | Contact Test | sandbox |
 
 ## Quan hệ chính
 

@@ -123,7 +123,7 @@ const r = P(await tools["awing-base"].base_analytics({
 
 ```js
 const dsl = JSON.stringify({
-  datasource: { type: "table", table: { tableId: "tbl2Rpt8Pyfr0aWm" } },
+  datasource: { type: "table", table: { tableId: "sale_pipeline_plan" } },
   dimensions: [
     { field_name: "Year", alias: "year" },
     { field_name: "Quarter", alias: "quarter" },
@@ -137,7 +137,7 @@ const dsl = JSON.stringify({
 
 ```js
 const dsl = JSON.stringify({
-  datasource: { type: "table", table: { tableId: "tblUCoFPYaLyr8wP" } },
+  datasource: { type: "table", table: { tableId: "sale_pipeline_opp_actual" } },
   dimensions: [
     { field_name: "Year of Sale", alias: "year" },
     { field_name: "Month of Sale", alias: "month" },

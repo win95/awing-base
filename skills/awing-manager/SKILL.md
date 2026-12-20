@@ -45,6 +45,19 @@ Bạn là **quản lý**, không phải nhân viên nhập liệu. Nhiệm vụ 
 
 Số trên **Dashboard CRM** (Doanh số tổng, GBP/BOM/SBP/PBP) lấy từ **Sale Pipeline** — chỉ **Actual** cho «doanh số ghi»; **Opp** là cơ hội chưa chốt. Leader chỉ thấy dòng trong phạm vi quyền; dòng **Trống PIC** không lên dashboard phòng. Đọc [user-guide-dashboard.md](../awing-base/references/user-guide-dashboard.md) (hoặc `base_skill({name:"user-guide-dashboard"})`) trước khi giải thích chênh lệch dashboard vs KPI/pipeline.
 
+## Tool báo cáo dựng sẵn: `crm_report`
+
+Dùng trước khi tự dựng truy vấn với `base_record_read` / `base_analytics` — trả gọn, có tên,
+đã kiểm tra quyền (`requester` = email người dùng hiện tại):
+
+| Việc | Gọi |
+|---|---|
+| Deal của một người quá N ngày chưa cập nhật ("deal bị bỏ quên") | `crm_report(kind="stale_deals", requester, owner?, days=14, limit=10)` |
+| BU Leader: tổng hợp phòng — deal theo Stage, đang mở / bỏ quên theo người, lịch 7 ngày, ai chưa ghi lịch | `crm_report(kind="dept_summary", requester, days=14)` |
+| Danh sách nhân viên / leader của phòng | `crm_lookup(kind="staff", dept?, leaders_only?)` |
+
+Chỉ khi cần chiều khác (theo tháng, theo giá trị, theo khách) mới dựng `base_analytics` DSL.
+
 ## Bản đồ nguồn dữ liệu
 
 | Câu hỏi quản lý | Bảng | Field chính |

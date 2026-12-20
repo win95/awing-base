@@ -183,18 +183,18 @@ const r = JSON.parse((await tools["awing-base"].base_analytics({
 })).result);
 ```
 
-Tổng Plan theo quý (`sale_pipeline_plan`, `tbl2Rpt8Pyfr0aWm`):
+Tổng Plan theo quý (`sale_pipeline_plan`):
 
 ```js
 const dsl = JSON.stringify({
-  datasource: { type: "table", table: { tableId: "tbl2Rpt8Pyfr0aWm" } },
+  datasource: { type: "table", table: { tableId: "sale_pipeline_plan" } },
   dimensions: [{ field_name: "Year", alias: "year" }, { field_name: "Quarter", alias: "quarter" }],
   measures: [{ field_name: "Plan (VNĐ)", aggregation: "sum", alias: "plan_vnd" }],
   shaper: { format: "flat" },
 });
 ```
 
-Tổng Opportunity/Actual (`sale_pipeline_opp_actual`, `tblUCoFPYaLyr8wP`): thay `datasource.table.tableId` và measure `Opportunity Sale Value (self estimated)` / `Actual Sale Value (client confirmed)`.
+Tổng Opportunity/Actual (`sale_pipeline_opp_actual`): thay `datasource.table.tableId` và measure `Opportunity Sale Value (self estimated)` / `Actual Sale Value (client confirmed)`.
 
 ---
 

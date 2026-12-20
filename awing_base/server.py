@@ -26,6 +26,8 @@ ensure_repo_on_path()
 from tools.base_agent.catalog_io import CATALOG_DIR  # noqa: E402
 from tools.base_agent.cbc import cbc_bundle, cbc_summary  # noqa: E402
 from tools.base_agent.cluster_bundle import cluster_bundle  # noqa: E402
+from tools.base_agent import activity as act  # noqa: E402
+from tools.base_agent import crm_ops  # noqa: E402
 from tools.base_agent.core import (  # noqa: E402
     catalog_inventory,
     data_query,
@@ -56,6 +58,8 @@ _SKILL_FILES = {
     "user-guide": "references/user-guide-crm.md",
     "user-guide-crm": "references/user-guide-crm.md",
     "user-guide-dashboard": "references/user-guide-dashboard.md",
+    "activity": "../awing-activity/SKILL.md",
+    "lich": "../awing-activity/SKILL.md",
 }
 
 _MANAGER_SKILL_DIR = Path(__file__).resolve().parent.parent / "skills" / "awing-manager"
@@ -302,7 +306,8 @@ def mcp_tools_bot_skill(name: str = "") -> str:
     annotations=READ_ONLY,
     description=(
         "Read the awing-base playbook. name='' (or 'skill') returns SKILL.md; "
-        "'tables' / 'tools' / 'recipes' / 'user-guide-crm' / 'user-guide-dashboard' return references."
+        "'tables' / 'tools' / 'recipes' / 'user-guide-crm' / 'user-guide-dashboard' return references; "
+        "'activity' returns the calendar playbook (view/create/suggest Activity with Deal/Contact/Client)."
     ),
 )
 def base_skill(name: str = "") -> str:
@@ -377,7 +382,8 @@ def base_schema(
     annotations=READ_ONLY,
     description=(
         "Read records: mode=list (limit, filter_json, view_id), mode=get (record_id), "
-        "mode=search (keyword, search_field, limit)."
+        "mode=search (keyword, search_field, limit). field_names = only these columns "
+        "(deal_management has 47; pass the ones you need to keep results small)."
     ),
 )
 def base_record_read(
@@ -389,6 +395,7 @@ def base_record_read(
     filter_json: str = "",
     view_id: str | None = None,
     search_field: str | None = None,
+    field_names: list[str] | None = None,
     catalog_alias: str | None = None,
     base_token: str | None = None,
     base_url: str | None = None,
@@ -396,6 +403,7 @@ def base_record_read(
     try:
         catalog = _cat(catalog_alias, base_token, base_url)
         key = resolve_table_key(catalog, table)
+        wanted = [f for f in (field_names or []) if f]
         if mode == "get":
             if not record_id:
                 raise ValueError("mode=get requires record_id")
@@ -417,7 +425,14 @@ def base_record_read(
                 limit=limit,
                 filter_json=filter_json or None,
                 view_id=view_id,
+                field_names=wanted or None,
             )
+        if wanted and isinstance(payload, dict):
+            # Same projection for get/search (list already asked Lark for it).
+            for rec in payload.get("records") or []:
+                if isinstance(rec, dict) and isinstance(rec.get("fields"), dict):
+                    rec["fields"] = {k: v for k, v in rec["fields"].items() if k in wanted}
+                    rec.pop("field_types", None)
         return _ok({"mode": mode, **payload} if isinstance(payload, dict) else payload)
     except Exception as exc:  # noqa: BLE001
         logger.exception("base_record_read")
@@ -525,7 +540,11 @@ def base_record_delete(
 @mcp.tool(
     name="base_analytics",
     annotations=READ_ONLY,
-    description="mode=views lists table views; mode=data_query runs aggregate DSL (dsl_json).",
+    description=(
+        "mode=views lists table views; mode=data_query runs aggregate DSL (dsl_json). "
+        "datasource.table.tableId may be the table key (e.g. \"deal_management\"): the "
+        "server swaps in the id of the Base in use (real or sandbox copy)."
+    ),
 )
 def base_analytics(
     mode: Literal["views", "data_query"],
@@ -585,6 +604,194 @@ def base_explore(
     except Exception as exc:  # noqa: BLE001
         logger.exception("base_explore")
         return _err(str(exc))
+
+
+ACTIVITY_CATALOG = "sales-crm-full"
+
+
+def _act_call(fn, catalog_alias: str | None, **kwargs: Any) -> str:
+    try:
+        lark = act.Lark(_cat(catalog_alias or ACTIVITY_CATALOG, None, None))
+        return _ok(fn(lark, **kwargs))
+    except act.LookupError_ as exc:
+        return json.dumps({"ok": False, **exc.as_dict()}, ensure_ascii=False, indent=2)
+    except act.ScopeError as exc:
+        return json.dumps({"ok": False, "error": "forbidden", "message": str(exc)}, ensure_ascii=False, indent=2)
+    except ValueError as exc:
+        return json.dumps({"ok": False, "error": "invalid", "message": str(exc)}, ensure_ascii=False, indent=2)
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("activity tool")
+        return _err(str(exc))
+
+
+@mcp.tool(
+    name="crm_lookup",
+    annotations=READ_ONLY,
+    description=(
+        "Compact lookup with names: kind=deal|contact|client|staff, query=name (staff also by "
+        "email or ou_ open_id). Returns record_id + name + client name (+stage/PIC for deals, "
+        "title/email for contacts, dept/BU Leader for staff). kind=staff with empty query lists "
+        "active staff (optional dept, leaders_only). Use instead of base_record_read to pick a "
+        "Deal/Contact for an activity or to find people."
+    ),
+)
+def crm_lookup(
+    kind: Literal["deal", "contact", "client", "staff"],
+    query: str = "",
+    limit: int = 5,
+    dept: str | None = None,
+    leaders_only: bool = False,
+    catalog_alias: str | None = None,
+) -> str:
+    return _act_call(
+        crm_ops.lookup, catalog_alias, kind=kind, query=query, limit=limit, dept=dept, leaders_only=leaders_only
+    )
+
+
+@mcp.tool(
+    name="activity_list",
+    annotations=READ_ONLY,
+    description=(
+        "Activities (lịch hẹn: Task/Call/Meeting) of one owner in a date range. "
+        "mode=list (default): items with names: deal, contact, client derived from Deal or "
+        "Contact; filters deal, contact (name or rec id), status, include_completed. "
+        "mode=free_slots: free working-hour slots (Mon–Fri 08:30–12:00 / 13:30–17:30 Vietnam "
+        "time, never in the past; duration_min, count) ready for activity_upsert, minus Lark "
+        "Calendar busy time when the server enables it (see note). "
+        "requester = current user's email (required; own activities, a BU leader also their "
+        "department's). owner = email/open_id/name, default requester. Dates 'YYYY-MM-DD' or "
+        "'YYYY-MM-DD HH:mm'; default today..+7 days."
+    ),
+)
+def activity_list(
+    requester: str,
+    mode: Literal["list", "free_slots"] = "list",
+    owner: str | None = None,
+    from_date: str | None = None,
+    to_date: str | None = None,
+    deal: str | None = None,
+    contact: str | None = None,
+    status: Literal["Not Started", "In Progress", "Completed"] | None = None,
+    include_completed: bool = True,
+    limit: int = 50,
+    duration_min: int = 60,
+    count: int = 3,
+    catalog_alias: str | None = None,
+) -> str:
+    if mode == "free_slots":
+        return _act_call(
+            act.activity_suggest_slots,
+            catalog_alias,
+            requester=requester,
+            owner=owner,
+            from_date=from_date,
+            to_date=to_date,
+            duration_min=duration_min,
+            count=count,
+        )
+    return _act_call(
+        act.activity_list,
+        catalog_alias,
+        requester=requester,
+        owner=owner,
+        from_date=from_date,
+        to_date=to_date,
+        deal=deal,
+        contact=contact,
+        status=status,
+        include_completed=include_completed,
+        limit=limit,
+    )
+
+
+@mcp.tool(
+    name="activity_upsert",
+    annotations=MUTATE,
+    description=(
+        "Create (no record_id) or update an activity linked to a Deal and/or Contact (name or "
+        "rec id; ambiguous names return candidates). One activity via the fields, or up to 5 in "
+        "one preview via items=[{title, type, start, end, duration_min, owner, deal, contact, "
+        "priority, status, description, record_id}, …] (quick capture: a Call done now + the "
+        "Meeting it set up). dry_run=true (default) returns named previews + time conflicts + "
+        "warnings and writes nothing; dry_run=false only after the user confirms in their latest "
+        "message. start/end 'YYYY-MM-DD HH:mm' Vietnam time; end defaults to start+duration_min "
+        "(60). type Task|Call|Meeting, status Not Started|In Progress|Completed, priority "
+        "Highest|Normal|Low. requester = current user's email (required). Conflicting writes are "
+        "refused unless allow_conflict=true. No delete."
+    ),
+)
+def activity_upsert(
+    requester: str,
+    title: str | None = None,
+    type: Literal["Task", "Call", "Meeting"] | None = None,  # noqa: A002
+    start: str | None = None,
+    end: str | None = None,
+    duration_min: int | None = None,
+    owner: str | None = None,
+    deal: str | None = None,
+    contact: str | None = None,
+    priority: Literal["Highest", "Normal", "Low"] | None = None,
+    status: Literal["Not Started", "In Progress", "Completed"] | None = None,
+    description: str | None = None,
+    record_id: str | None = None,
+    items: list[dict[str, Any]] | None = None,
+    dry_run: bool = True,
+    allow_conflict: bool = False,
+    catalog_alias: str | None = None,
+) -> str:
+    if items:
+        return _act_call(
+            crm_ops.activity_batch,
+            catalog_alias,
+            requester=requester,
+            items=items,
+            dry_run=dry_run,
+            allow_conflict=allow_conflict,
+        )
+    return _act_call(
+        act.activity_upsert,
+        catalog_alias,
+        requester=requester,
+        title=title,
+        type=type,
+        start=start,
+        end=end,
+        duration_min=duration_min,
+        owner=owner,
+        deal=deal,
+        contact=contact,
+        priority=priority,
+        status=status,
+        description=description,
+        record_id=record_id,
+        dry_run=dry_run,
+        allow_conflict=allow_conflict,
+    )
+
+
+@mcp.tool(
+    name="crm_report",
+    annotations=READ_ONLY,
+    description=(
+        "Follow-up reports with names. kind=stale_deals: one owner's open deals not updated for "
+        ">= days (default 14), oldest first, with stage, days and client (owner default = "
+        "requester; a BU leader may pass a same-dept owner; limit). kind=dept_summary: a BU "
+        "leader's dept — deals per stage, open and stale deals per person, activities logged in "
+        "the last 7 days, people with none (only own dept). requester = current user's email."
+    ),
+)
+def crm_report(
+    kind: Literal["stale_deals", "dept_summary"],
+    requester: str,
+    owner: str | None = None,
+    days: int = 14,
+    limit: int = 10,
+    dept: str | None = None,
+    catalog_alias: str | None = None,
+) -> str:
+    if kind == "dept_summary":
+        return _act_call(crm_ops.pipeline_summary, catalog_alias, requester=requester, dept=dept, stale_days=days)
+    return _act_call(crm_ops.deal_stale, catalog_alias, requester=requester, owner=owner, days=days, limit=limit)
 
 
 def main() -> None:
