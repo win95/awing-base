@@ -1,0 +1,1 @@
+"""Generic Lark Base tools for AI agents — thin wrapper over lark-cli + JSON catalogs."""

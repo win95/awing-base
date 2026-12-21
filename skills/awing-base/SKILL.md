@@ -20,6 +20,7 @@ Agent kết nối trực tiếp MCP server (không qua skill loader của OpenCo
 - resource `awing-base://skill`, hoặc tool `base_skill({})`
 - tham khảo thêm `awing-base://skill/tables`, `.../tools`, `.../recipes` (hoặc `base_skill({name:"tables"})`)
 - **quy trình & form Lark (chính thức):** `awing-base://skill/user-guide-crm`, dashboard: `.../user-guide-dashboard` — `base_skill({name:"user-guide-crm"})`
+- **Lark Task / IM / bitable (MCP riêng `mcp_tools_bot`):** `mcp_tools_bot_skill({})` hoặc `awing-base://mcp-tools-bot/skill` — không thay thế CRM trên server này.
 
 ## Luồng nghiệp vụ CRM (tài liệu Awing)
 
@@ -115,7 +116,11 @@ Khi batch list: map mỗi `record_id` → nhãn trước khi viết câu trả l
 
 ### C. Lịch hẹn / hoạt động sale (bảng `activity`)
 
-Dùng `activity` cho call/meeting/task gắn Client/Brand/Contact/Deal:
+**Dùng skill riêng `base_skill({name:"activity"})` và 4 tool chuyên dụng**
+`crm_lookup`, `activity_list` (kể cả `mode:"free_slots"`), `activity_upsert` (kể cả `items`); báo cáo deal bị bỏ quên / tổng hợp phòng: `crm_report` (skill awing-manager). Các tool này kiểm
+tra quyền (bản thân / Leader cùng phòng), trùng giờ, suy ra Client từ Deal/Contact và trả
+tên thay vì mã. Bảng Activity chỉ có link **Deal** và **Contact** (không có link Client).
+Phần dưới chỉ để tham khảo định dạng khi bắt buộc dùng `base_record_mutate`:
 
 ```json
 {
@@ -154,7 +159,7 @@ Ví dụ đếm deal theo `Status`:
 
 ```json
 {
-  "datasource": {"type":"table","table":{"tableId":"tblTap3bFsgJTVko"}},
+  "datasource": {"type":"table","table":{"tableId":"deal_management"}},
   "dimensions": [{"field_name":"Status","alias":"status"}],
   "measures": [{"field_name":"Deal Name","aggregation":"count_all","alias":"n"}],
   "filters": {"type":1,"conjunction":"and","conditions":[{"field_name":"Status","operator":"isNotEmpty","value":[]}]},
@@ -190,22 +195,22 @@ Ví dụ đếm deal theo `Status`:
 
 ## Field quan trọng
 
-`table_id` lấy từ `base_inventory.tables` — **không** hard-code; file [tables.md](references/tables.md) chỉ là snapshot tham khảo.
+Gọi tool bằng **key** bảng; server tự tra mã bảng (`tbl…`) của Base đang dùng (thật hoặc sandbox). Không dùng mã bảng cố định.
 
-| Bảng (key) | ID (ví dụ snapshot cũ) | Field chính |
-|---|---|---|
-| `client` | `tblNuN7en0nWgJYL` | `Tên pháp nhân`, `Mã khách hàng`, `Client Type`, `AM phụ trách`, `Brand sở hữu`, `Contact` |
-| `brand` | `tbl9aD9tjWSY8UIo` | `name`, `category`, `Ngành hàng`, `Client chủ quản`, `Người liên hệ` |
-| `contact` | `tblAV5SPONsbiVbt` | `Họ tên`, `Email`, `Số điện thoại`, `Chức vụ`, `Client`, `Nhãn phụ trách` |
-| `deal_management` | `tblTap3bFsgJTVko` | `Deal Name`, `Client Name`, `Brand Name`, `Status`, `Stage`, `PIC (Person)` |
-| `activity` | `tbldjZoBBhqCAbyc` | `Tiêu đề`, `Loại`, `Bắt đầu`, `Kết thúc`, `Trạng thái`, `Người phụ trách`, `Contact`, `Deal` |
-| `staff` | `tblIdCzd5h5Mqgfc` | `Họ tên`, `Nhân viên` (user), `Mã NV`, `Email`, `Team`, `Phòng` |
-| `contract` | `tblDeKj1iSujVF7A` | `Tên HĐ`, `Mã HĐ`, `Client`, `Deal`, `Giá trị HĐ`, `Trạng thái hợp đồng` |
-| `proposals` | `tbl9aYuv2ddvh79m` | `Mã bản`, `Trạng thái`, `Khách (ADSBIZ)`, `Ngành` |
-| `sale_pipeline_plan` | `tbl2Rpt8Pyfr0aWm` | `Year`, `Quarter`, `Client`, `PIC (Person)`, `Plan (VNĐ)` |
-| `sale_pipeline_opp_actual` | `tblUCoFPYaLyr8wP` | `Year`, `Quarter`, `Deal Name`, `Client`, `Brand`, `Opportunity Sale Value (self estimated)` |
-| `key_performance_index` | `tbler2hgR5TxWKjZ` | `Mã NV`, `Họ tên`, `Năm`, `KH Q1..Q4`, `A Pipeline Q1..Q4` |
-| `brand_category` | `tbl437SrZUo7h9Tg` | `Tên ngành`, `Mã ngành`, `Danh sách nhãn` |
+| Bảng (key) | Field chính |
+|---|---|
+| `client` | `Tên pháp nhân`, `Mã khách hàng`, `Client Type`, `AM phụ trách`, `Brand sở hữu`, `Contact` |
+| `brand` | `name`, `category`, `Ngành hàng`, `Client chủ quản`, `Người liên hệ` |
+| `contact` | `Họ tên`, `Email`, `Số điện thoại`, `Chức vụ`, `Client`, `Nhãn phụ trách` |
+| `deal_management` | `Deal Name`, `Client Name`, `Brand Name`, `Status`, `Stage`, `PIC (Person)` |
+| `activity` | `Tiêu đề`, `Loại`, `Bắt đầu`, `Kết thúc`, `Trạng thái`, `Người phụ trách`, `Contact`, `Deal` |
+| `staff` | `Họ tên`, `Nhân viên` (user), `Mã NV`, `Email`, `Team`, `Phòng` |
+| `contract` | `Tên HĐ`, `Mã HĐ`, `Client`, `Deal`, `Giá trị HĐ`, `Trạng thái hợp đồng` |
+| `proposals` | `Mã bản`, `Trạng thái`, `Khách (ADSBIZ)`, `Ngành` |
+| `sale_pipeline_plan` | `Year`, `Quarter`, `Client`, `PIC (Person)`, `Plan (VNĐ)` |
+| `sale_pipeline_opp_actual` | `Year`, `Quarter`, `Deal Name`, `Client`, `Brand`, `Opportunity Sale Value (self estimated)` |
+| `key_performance_index` | `Mã NV`, `Họ tên`, `Năm`, `KH Q1..Q4`, `A Pipeline Q1..Q4` |
+| `brand_category` | `Tên ngành`, `Mã ngành`, `Danh sách nhãn` |
 
 Bản đồ đầy đủ 18 bảng, quan hệ và select options: [tables.md](references/tables.md).
 

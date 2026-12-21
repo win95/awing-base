@@ -1,0 +1,249 @@
+{
+  "base_token": "DCE0bCzXYapvV0sePoOjk3napKf",
+  "block_count": 34,
+  "blocks": [
+    {
+      "id": "bflY7aVhKsO73G3v",
+      "name": "CRM",
+      "parent_id": null,
+      "type": "folder"
+    },
+    {
+      "id": "bflorJz5hHMP7kBh",
+      "name": "Client-Brand-Contact",
+      "parent_id": null,
+      "type": "folder"
+    },
+    {
+      "id": "tblTap3bFsgJTVko",
+      "name": "Deal Management",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "records_count": 5,
+      "rev": 2,
+      "type": "table"
+    },
+    {
+      "id": "tblUCoFPYaLyr8wP",
+      "name": "Sale Pipeline (Opp Actual)",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tbl2Rpt8Pyfr0aWm",
+      "name": "Sale Pipeline (Plan)",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tbler2hgR5TxWKjZ",
+      "name": "Key Performance Index",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tblIdCzd5h5Mqgfc",
+      "name": "Staff (mới)",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "blkpNkB7txKpgEor",
+      "name": "Doanh số tổng",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkvMn6Hb8R6zqyn",
+      "name": "Doanh số tổng Old",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkMIQRSMmkpQstY",
+      "name": "GBP -  Doanh số",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkxJFh8RHZir6Ij",
+      "name": "GBP -  Doanh số Old",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkXjtvY3ui9gZ3d",
+      "name": "SBP -  Doanh số",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkZtmpliPlyd4au",
+      "name": "SBP -  Doanh số Old",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blke29A3wdAIiK1T",
+      "name": "BOM -  Doanh số",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkCjspr6pOu3MfW",
+      "name": "PBP -  Doanh số",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "blkbnjUmiDn28pXk",
+      "name": "PBP -  Doanh số Old",
+      "parent_id": "bflY7aVhKsO73G3v",
+      "type": "dashboard"
+    },
+    {
+      "id": "tblAV5SPONsbiVbt",
+      "name": "Contact",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 4,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tbl9aYuv2ddvh79m",
+      "name": "Proposals",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tblNuN7en0nWgJYL",
+      "name": "Client",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tbl9aD9tjWSY8UIo",
+      "name": "Brand",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 6,
+      "rev": 2,
+      "type": "table"
+    },
+    {
+      "id": "tblDeKj1iSujVF7A",
+      "name": "Contract",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tbl437SrZUo7h9Tg",
+      "name": "Brand Category",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 5,
+      "rev": 3,
+      "type": "table"
+    },
+    {
+      "id": "tbldjZoBBhqCAbyc",
+      "name": "Activity",
+      "parent_id": "bflorJz5hHMP7kBh",
+      "records_count": 2,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "bflfduDTD2zWTM7f",
+      "name": "AI Bot",
+      "parent_id": null,
+      "type": "folder"
+    },
+    {
+      "id": "tbliFa9xB6WcZPAH",
+      "name": "Deal Management Test",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tblLKeeBhvRSmpkD",
+      "name": "Sale Pipeline Test",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tblC6xbsx9xMjogw",
+      "name": "KPI Test",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tbl1xLgmghYscPFW",
+      "name": "Client Test",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "tblXAsbciruQZiCG",
+      "name": "Brand Test",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "records_count": 5,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "docx_token": "OPKldMSPUoNRk8xoAe9jJ8kMpKe",
+      "id": "ldxT8DeZPi0RVOqr",
+      "name": "Tài liệu",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "type": "docx"
+    },
+    {
+      "id": "tblSbRZ4FElnfjom",
+      "name": "Contact Test",
+      "parent_id": "bflfduDTD2zWTM7f",
+      "records_count": 4,
+      "rev": 1,
+      "type": "table"
+    },
+    {
+      "id": "bflXgOxYRYuouwmb",
+      "name": ".Readme",
+      "parent_id": null,
+      "type": "folder"
+    },
+    {
+      "docx_token": "MKecdBaGPopli0xuEyRjqh9npCe",
+      "id": "ldxbn1gvvyv9WmPS",
+      "name": "Huong dan su dung CRM",
+      "parent_id": "bflXgOxYRYuouwmb",
+      "type": "docx"
+    },
+    {
+      "docx_token": "DhD9dokBIoVhGYxaRfvjAfilpdg",
+      "id": "ldxsnAHOtf5ZsvDM",
+      "name": "Huong dan su dung Dashboard",
+      "parent_id": "bflXgOxYRYuouwmb",
+      "type": "docx"
+    }
+  ]
+}

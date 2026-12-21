@@ -3,3 +3,6 @@ __pycache__/
 *.egg-info/
 *.ndjson
 tbl*.manifest.json
+config/awing-base.env
+config/jwt/key
+.idea/

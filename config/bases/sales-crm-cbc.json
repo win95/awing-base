@@ -1,0 +1,94 @@
+{
+  "$schema": "internal://base-agent/catalog-v1",
+  "updated_at": "2026-12-09",
+  "inventory_file": "sales-crm-inventory.json",
+  "alias": "sales_crm",
+  "name": "Sales CRM (Deal pipeline Base)",
+  "base_token": "DCE0bCzXYapvV0sePoOjk3napKf",
+  "base_url": "https://qjpwp72tlaxx.jp.larksuite.com/base/DCE0bCzXYapvV0sePoOjk3napKf",
+  "identity_default": "user",
+  "scope_phase": ["client", "brand", "contact"],
+  "domain_summary": "Pháp nhân khách hàng (Client) sở hữu/đại diện Brand; Contact là người liên hệ gắn Client và Brand. Ba bảng này là master data cho Deal/Contract (chưa trong phase 1).",
+  "relations": [
+    { "from": "client", "field": "Brand sở hữu", "to": "brand", "cardinality": "1:N" },
+    { "from": "client", "field": "Advertisers được đại diện", "to": "brand", "cardinality": "1:N" },
+    { "from": "client", "field": "Contact", "to": "contact", "cardinality": "1:N" },
+    { "from": "brand", "field": "Client chủ quản", "to": "client", "cardinality": "N:1" },
+    { "from": "brand", "field": "Đại lý đại diện", "to": "client", "cardinality": "N:1" },
+    { "from": "brand", "field": "Người liên hệ", "to": "contact", "cardinality": "1:N" },
+    { "from": "contact", "field": "Client", "to": "client", "cardinality": "N:1" },
+    { "from": "contact", "field": "Nhãn phụ trách", "to": "brand", "cardinality": "N:M" }
+  ],
+  "tables": {
+    "client": {
+      "display_name": "Client",
+      "table_id": "tblNuN7en0nWgJYL",
+      "purpose": "Pháp nhân / đối tác thương mại: MST, loại client, AM, chính sách chiết khấu; liên kết Brand, Contact, Contract, Deal.",
+      "primary_label_fields": ["Tên pháp nhân", "Mã khách hàng"],
+      "search_fields": ["Tên pháp nhân", "Mã khách hàng", "Ghi chú"],
+      "writable_fields": [
+        "Mã khách hàng",
+        "Tên pháp nhân",
+        "Mã số thuế",
+        "Client Type",
+        "Client Commission (%)",
+        "CLIENT_BUSINESS_POLICY",
+        "Ghi chú",
+        "AM phụ trách",
+        "Brand sở hữu",
+        "Advertisers được đại diện",
+        "Contact"
+      ],
+      "read_only_fields": [
+        "Ngày tạo",
+        "Số hợp đồng",
+        "Tổng giá trị HĐ đã ký (VND)",
+        "Tần suất booking (lần/năm)",
+        "Deals",
+        "Contracts"
+      ]
+    },
+    "brand": {
+      "display_name": "Brand",
+      "table_id": "tbl9aD9tjWSY8UIo",
+      "purpose": "Nhãn hàng quảng cáo: tên, ngành, logo; thuộc Client hoặc được agency đại diện; gắn Contact phụ trách.",
+      "primary_label_fields": ["name", "id"],
+      "search_fields": ["name", "info", "classification_tags"],
+      "writable_fields": [
+        "name",
+        "id",
+        "info",
+        "category",
+        "classification_tags",
+        "brand_category_id",
+        "customer_id",
+        "created_date",
+        "Logo",
+        "Ngành hàng",
+        "Client chủ quản",
+        "Đại lý đại diện",
+        "Người liên hệ"
+      ],
+      "read_only_fields": ["brandid", "Số Deal", "Parent items"]
+    },
+    "contact": {
+      "display_name": "Contact",
+      "table_id": "tblAV5SPONsbiVbt",
+      "purpose": "Danh bạ người liên hệ: họ tên, email, SĐT, chức vụ; gắn Client/Brand; dùng cho Deal và Activity (ngoài phase 1).",
+      "primary_label_fields": ["Họ tên", "Email"],
+      "search_fields": ["Họ tên", "Email", "Số điện thoại", "Khách hàng"],
+      "writable_fields": [
+        "Họ tên",
+        "Email",
+        "Số điện thoại",
+        "Chức vụ",
+        "Ghi chú",
+        "Khách hàng",
+        "Người phụ trách",
+        "Client",
+        "Nhãn phụ trách"
+      ],
+      "read_only_fields": ["Tạo lúc", "Hoạt động", "Deal Management"]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+"""Vendored Lark Base agent (self-contained awing-base package)."""

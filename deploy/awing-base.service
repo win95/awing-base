@@ -1,0 +1,29 @@
+# awing-base MCP (HTTP :8008) as a systemd *user* service: restarts on crash
+# and at login/boot, keeping the host's lark-cli sign-in (why not Docker).
+#
+# Install (not done automatically):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/awing-base.service ~/.config/systemd/user/
+#   # stop the nohup copy first: kill "$(cat /tmp/awing-base/awing-base-http.pid)"
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now awing-base
+#   loginctl enable-linger "$USER"   # keep running without an open session
+# Logs: journalctl --user -u awing-base -f
+[Unit]
+Description=awing-base MCP server (Lark Base CRM tools, streamable HTTP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Awing/Lark-awing/mcp-servers/awing-base
+# run-local-http.sh loads config/awing-base.env and execs the server.
+ExecStart=%h/Awing/Lark-awing/mcp-servers/awing-base/scripts/run-local-http.sh
+Restart=always
+RestartSec=5
+# Optional features (see tools/base_agent/calendar_sync.py, crm_ops.py):
+# Environment=AWING_CALENDAR_SYNC=1
+# Environment=AWING_CALENDAR_FREEBUSY=1
+
+[Install]
+WantedBy=default.target

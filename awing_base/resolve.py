@@ -10,12 +10,36 @@ from typing import Any
 _BASE_TOKEN_RE = re.compile(r"/base/([A-Za-z0-9]+)")
 
 
+def awing_package_root() -> Path:
+    """Root of this MCP distribution (contains tools/, config/, .venv/)."""
+    return Path(__file__).resolve().parents[1]
+
+
+def load_package_env() -> None:
+    """Load config/awing-base.env from package root (stdio clients skip shell scripts)."""
+    root = awing_package_root()
+    os.environ.setdefault("AWING_REPO", str(root))
+    env_path = os.environ.get("AWING_ENV_FILE", "").strip() or str(root / "config" / "awing-base.env")
+    if not os.path.isfile(env_path):
+        return
+    with open(env_path, encoding="utf-8") as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key, val = key.strip(), val.strip()
+            if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+                val = val[1:-1]
+            val = os.path.expandvars(val)
+            os.environ.setdefault(key, val)
+
+
 def awing_repo_root() -> Path:
-    env = os.environ.get("AWING_REPO")
+    env = os.environ.get("AWING_REPO", "").strip()
     if env:
         return Path(env).resolve()
-    # mcp-servers/awing-base/awing_base/resolve.py -> repo root
-    return Path(__file__).resolve().parents[3]
+    return awing_package_root()
 
 
 def default_catalog_alias() -> str:
