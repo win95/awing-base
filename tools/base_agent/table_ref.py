@@ -47,10 +47,30 @@ def live_table_ids(catalog: dict[str, Any]) -> dict[str, str]:
                     walk(v)
 
         walk(data)
-    except Exception:  # noqa: BLE001 — fall back to catalog ids
+    except Exception as exc:  # noqa: BLE001 — caller decides on fallback
+        _ids_from_other_base(catalog, exc)
         return {}
     _LIVE_IDS[token] = found
     return found
+
+
+def _ids_from_other_base(catalog: dict[str, Any], exc: Exception) -> None:
+    """Catalog ids are only valid for the Base they were explored from.
+
+    When the Base in use is another one (AWING_BASE_TOKEN swap, e.g. sandbox)
+    and its table list cannot be read, the catalog ids would hit a wrong table
+    (``not_found``), so fail with the real cause instead.
+    """
+    resolved = catalog.get("_resolved") or {}
+    origin = resolved.get("catalog_base_token")
+    token = str(catalog.get("base_token") or "")
+    if origin and token and origin != token:
+        raise RuntimeError(
+            f"Không đọc được danh sách bảng của Base đang dùng ({token[:6]}…), "
+            "mà mã bảng trong catalog thuộc Base khác nên không dùng được. "
+            "Thường do app Lark thiếu quyền base:table:read hoặc Base chưa chia sẻ cho bot. "
+            f"Chi tiết: {exc}"
+        ) from exc
 
 
 def resolve_table_ref(catalog: dict[str, Any], name_or_key: str) -> dict[str, Any]:

@@ -57,6 +57,8 @@ def apply_env_to_catalog(
     out["_resolved"] = {
         "catalog_alias": catalog_alias.removesuffix(".json"),
         "base_token": out["base_token"],
+        # Base the catalog's table ids were explored from (before env override).
+        "catalog_base_token": catalog.get("base_token"),
         "base_url": out.get("base_url"),
         "identity": identity,
         "env_overrides": {

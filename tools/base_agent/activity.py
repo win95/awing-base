@@ -20,6 +20,7 @@ is a soft check (no per-user auth on the MCP yet).
 from __future__ import annotations
 
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
@@ -169,13 +170,19 @@ def first(value: Any) -> Any:
     return value
 
 
+_MD_LINK = re.compile(r"^\[([^\]]+)\]\((?:mailto:|https?://)[^)]*\)$")
+
+
 def text(value: Any) -> str:
     v = first(value)
     if v is None:
         return ""
     if isinstance(v, dict):
         return str(v.get("text") or v.get("name") or v.get("id") or "")
-    return str(v)
+    # Bot identity returns email/url text cells as markdown links.
+    s = str(v)
+    m = _MD_LINK.match(s.strip())
+    return m.group(1) if m else s
 
 
 def parse_dt(value: Any) -> datetime | None:

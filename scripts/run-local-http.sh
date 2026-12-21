@@ -14,8 +14,12 @@ export AWING_MCP_PORT="${AWING_MCP_PORT:-8008}"
 export AWING_MCP_TRANSPORT=streamable-http
 export AWING_MCP_JWT_ENABLED="${AWING_MCP_JWT_ENABLED:-1}"
 
-if [[ -d "${HOME}/.nvm/versions/node/v24.14.0/bin" ]]; then
-  export PATH="${PATH}:${HOME}/.nvm/versions/node/v24.14.0/bin"
+# lark-cli cài qua nvm: systemd/nohup không nạp nvm, nên thêm bản node mới nhất.
+if ! command -v lark-cli >/dev/null 2>&1; then
+  _nvm_bin="$(ls -d "${HOME}"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)"
+  if [[ -n "${_nvm_bin}" ]]; then
+    export PATH="${PATH}:${_nvm_bin}"
+  fi
 fi
 
 _resolve_jwt_key() {
