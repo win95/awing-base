@@ -12,10 +12,11 @@ bot needs comes back with labels (names), not bare ``rec…`` ids:
 - ``activity_suggest_slots`` (tool ``activity_list(mode="free_slots")``): free working-hour slots from the owner's open
   activities.
 
-Scope: a requester sees/edits their own activities; a BU leader (``staff.BU
-Leader``) also those of staff in the same ``Dept`` or who list them in
-``CRM · Leader BU``. The requester is the email/open_id the bot passes, so this
-is a soft check (no per-user auth on the MCP yet).
+Scope: a requester always sees/edits their own activities. Anyone else's are
+decided by user-service, the CRM authorization center (``authz.py``; rule there:
+BU leader + same ``Dept`` or listed in ``CRM · Leader BU``). No answer from it
+= own data only. The requester is the email/open_id the bot passes, so this is
+a soft check (no per-user auth on the MCP yet).
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Callable
 
+from . import authz
 from .records import fetch_record_row
 from .table_ref import resolve_table_ref
 
@@ -285,18 +287,31 @@ def resolve_staff(lark: Lark, who: str, role: str) -> dict[str, Any]:
     )
 
 
+def require_authz(
+    action: str,
+    requester: dict[str, Any],
+    owner: dict[str, Any] | None = None,
+    dept: str | None = None,
+) -> None:
+    """Ask the authorization center (user-service); raise ScopeError when denied."""
+    try:
+        verdict = authz.check(action, requester, owner=owner, dept=dept)
+    except authz.AuthzUnavailable as exc:
+        raise ScopeError(
+            "Chưa kiểm tra được quyền (dịch vụ phân quyền không trả lời), thử lại sau. "
+            "Dữ liệu của chính bạn vẫn xem/tạo được bình thường."
+        ) from exc
+    if not verdict.get("allowed"):
+        raise ScopeError(verdict.get("reason") or "Không có quyền.")
+
+
 def check_scope(requester: dict[str, Any], owner: dict[str, Any]) -> None:
-    if requester["open_id"] == owner["open_id"]:
+    """Own data is always allowed; anything else is decided by user-service."""
+    if requester.get("record_id") and requester.get("record_id") == owner.get("record_id"):
         return
-    if requester["is_leader"] and (
-        (requester["dept"] and requester["dept"] == owner["dept"])
-        or requester["open_id"] in owner["leader_open_ids"]
-    ):
+    if requester["open_id"] and requester["open_id"] == owner["open_id"]:
         return
-    raise ScopeError(
-        f"{requester['name'] or requester['email']} không có quyền với lịch của "
-        f"{owner['name']}: chỉ xem/tạo lịch của mình, hoặc của người cùng phòng nếu là BU Leader."
-    )
+    require_authz("access_person", requester, owner=owner)
 
 
 def resolve_people(lark: Lark, requester: str, owner: str | None) -> tuple[dict, dict]:

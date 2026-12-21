@@ -93,7 +93,7 @@ def staff_list(
             continue
         if leaders_only and not s["is_leader"]:
             continue
-        item = {k: s[k] for k in ("name", "email", "dept", "phong", "is_leader", "open_id")}
+        item = {k: s[k] for k in ("record_id", "name", "email", "dept", "phong", "is_leader", "open_id", "leader_open_ids")}
         # The Lark account name (Nhân viên) is what Base reports as PIC/owner
         # in aggregates; it often differs from Họ tên.
         item["lark_name"] = (users((r.get("fields") or {}).get("Nhân viên")) or [{}])[0].get("name", "")
@@ -221,8 +221,7 @@ def pipeline_summary(
 ) -> dict[str, Any]:
     req = resolve_staff(lark, requester, "người dùng")
     dept = dept or req["dept"]
-    if not req["is_leader"] or dept != req["dept"]:
-        raise ScopeError("Chỉ BU Leader xem được tổng hợp của phòng mình")
+    act.require_authz("dept_summary", req, dept=dept)
     team = staff_list(lark, dept=dept, with_email_only=False)["items"]
     # aggregate rows name people by Lark account name; report by Họ tên
     display = {}

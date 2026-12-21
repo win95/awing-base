@@ -144,7 +144,22 @@ class Base(unittest.TestCase):
         self.addCleanup(p.stop)
 
 
+def _center_rule(action, requester, owner=None, dept=None):
+    """Stand-in for user-service /authz/crm/check (rule: crm_authz.py there)."""
+    lead = requester["is_leader"] and (
+        (requester["dept"] and requester["dept"] == owner["dept"])
+        or requester["open_id"] in owner["leader_open_ids"]
+    )
+    return {"allowed": bool(lead), "reason": "denied by center"}
+
+
 class TestScope(Base):
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.object(act.authz, "check", side_effect=_center_rule)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_own_activities(self):
         out = act.activity_list(self.db.lark(), requester="an@awing.vn", from_date="2026-12-21", to_date="2026-12-21")
         self.assertEqual([i["title"] for i in out["items"]], ["Gọi Honda", "Xong rồi", "Gặp Lan"])
