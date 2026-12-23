@@ -56,7 +56,7 @@ def ensure_repo_on_path() -> None:
         sys.path.insert(0, root)
 
 
-def resolve_base_token_from_url(base_url: str, identity: str = "user") -> str:
+def resolve_base_token_from_url(base_url: str, identity: str = "bot") -> str:
     from tools.base_agent.lark_io import run_lark
     match = _BASE_TOKEN_RE.search(base_url)
     if match:

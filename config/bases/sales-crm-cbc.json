@@ -6,7 +6,7 @@
   "name": "Sales CRM (Deal pipeline Base)",
   "base_token": "DCE0bCzXYapvV0sePoOjk3napKf",
   "base_url": "https://qjpwp72tlaxx.jp.larksuite.com/base/DCE0bCzXYapvV0sePoOjk3napKf",
-  "identity_default": "user",
+  "identity_default": "bot",
   "scope_phase": ["client", "brand", "contact"],
   "domain_summary": "Pháp nhân khách hàng (Client) sở hữu/đại diện Brand; Contact là người liên hệ gắn Client và Brand. Ba bảng này là master data cho Deal/Contract (chưa trong phase 1).",
   "relations": [

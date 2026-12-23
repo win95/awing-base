@@ -16,7 +16,7 @@ def _run(cmd: list[str]) -> dict[str, Any]:
     return data
 
 
-def explore_blocks(base_token: str, identity: str = "user") -> dict[str, Any]:
+def explore_blocks(base_token: str, identity: str = "bot") -> dict[str, Any]:
     data = _run(
         ["lark-cli", "base", "+base-block-list", "--base-token", base_token, "--as", identity]
     )

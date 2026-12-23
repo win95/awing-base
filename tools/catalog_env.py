@@ -35,7 +35,7 @@ def apply_env_to_catalog(
     """
     out = copy.deepcopy(catalog)
     identity = _first_env("AWING_LARK_IDENTITY", "LARK_IDENTITY") or out.get(
-        "identity_default", "user"
+        "identity_default", "bot"
     )
     out["identity_default"] = identity
 

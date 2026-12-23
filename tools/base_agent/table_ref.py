@@ -31,7 +31,7 @@ def live_table_ids(catalog: dict[str, Any]) -> dict[str, str]:
     found: dict[str, str] = {}
     try:
         data = _run_lark(
-            "+table-list", "--base-token", token, "--json", "--as", catalog.get("identity_default", "user")
+            "+table-list", "--base-token", token, "--json", "--as", catalog.get("identity_default", "bot")
         )
 
         def walk(node: Any) -> None:
@@ -153,7 +153,7 @@ def live_fields(catalog: dict[str, Any], table_id: str) -> list[dict[str, Any]]:
         "--table-id",
         table_id,
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     )
     return data["data"]["fields"]
 

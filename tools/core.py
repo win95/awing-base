@@ -177,7 +177,7 @@ def record_search(
         "--format",
         "json",
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     )
     block = data.get("data") or {}
     rows = []
@@ -220,7 +220,7 @@ def record_list(
         str(limit),
         "--json",
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     ]
     if filter_json:
         args.extend(["--filter-json", filter_json])
@@ -277,7 +277,7 @@ def record_mutate(
     if bad:
         raise ValueError(f"Fields not writable: {bad}")
 
-    identity = catalog.get("identity_default", "user")
+    identity = catalog.get("identity_default", "bot")
     base_token = catalog["base_token"]
     table_id = ref["table_id"]
 
@@ -337,7 +337,7 @@ def record_delete(
         "--json",
         payload,
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
         "--yes",
     )
 
@@ -389,7 +389,7 @@ def view_list(catalog: dict[str, Any], table_key: str) -> dict[str, Any]:
         "--table-id",
         ref["table_id"],
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     )
     return {"table_key": ref["table_key"], "data": data.get("data")}
 
@@ -402,7 +402,7 @@ def data_query(catalog: dict[str, Any], dsl_json: str) -> dict[str, Any]:
         "--dsl",
         dsl_json,
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     )
     return {"data": data.get("data")}
 

@@ -22,7 +22,7 @@ def fetch_record_row(
         "--format",
         "json",
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     )
     block = data.get("data") or {}
     names = block.get("fields") or []

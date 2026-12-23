@@ -43,7 +43,7 @@ def sync_writable(catalog_path: Path = CATALOG_PATH) -> dict:
             "--table-id",
             t["table_id"],
             "--as",
-            catalog.get("identity_default", "user"),
+            catalog.get("identity_default", "bot"),
         )
         writable = []
         readonly = []

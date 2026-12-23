@@ -84,7 +84,7 @@ def live_fields(catalog: dict[str, Any], table_id: str) -> list[dict[str, Any]]:
         "--table-id",
         table_id,
         "--as",
-        catalog.get("identity_default", "user"),
+        catalog.get("identity_default", "bot"),
     )
     return data["data"]["fields"]
 

@@ -66,7 +66,8 @@ File: `config/awing-base.env` (copy từ [config/awing-base.env.example](config/
 | `AWING_BASE_CATALOG` | `sales-crm-full` | `config/bases/<alias>.json` |
 | **`AWING_BASE_TOKEN`** | (trong catalog JSON) | **Đổi Lark Base** — ghi đè `base_token` |
 | **`AWING_BASE_URL`** | — | URL base; resolve token qua `lark-cli` nếu không set token |
-| `AWING_LARK_IDENTITY` | `user` trong catalog | `lark-cli --as` |
+| `AWING_LARK_IDENTITY` | `bot` (catalog) | `lark-cli --as`: bot của app phải được chia sẻ Base; `user` = chạy bằng tài khoản cá nhân |
+| `LARKSUITE_CLI_PROFILE` | profile đang dùng của lark-cli | Profile riêng cho app CRM, để không đụng phiên đăng nhập cá nhân |
 | `AWING_MCP_HOST` / `AWING_MCP_PORT` | `0.0.0.0` / `8008` | HTTP MCP |
 | `AWING_JWT_KEY_FILE` | `config/jwt/key` | Secret HS256 (nếu dùng) |
 

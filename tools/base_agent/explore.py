@@ -22,7 +22,7 @@ def run_json(cmd: list[str]) -> dict[str, Any]:
     return data
 
 
-def explore_base(base_token: str, identity: str = "user") -> dict[str, Any]:
+def explore_base(base_token: str, identity: str = "bot") -> dict[str, Any]:
     tables_raw = run_json(
         ["lark-cli", "base", "+table-list", "--base-token", base_token, "--as", identity]
     )

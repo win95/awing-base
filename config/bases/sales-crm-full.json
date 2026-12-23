@@ -7,7 +7,7 @@
   "name": "Sales CRM (full data plane)",
   "base_token": "DCE0bCzXYapvV0sePoOjk3napKf",
   "base_url": "https://qjpwp72tlaxx.jp.larksuite.com/base/DCE0bCzXYapvV0sePoOjk3napKf",
-  "identity_default": "user",
+  "identity_default": "bot",
   "write_policy": "table_allowlist",
   "write_deny_clusters": [
     "sandbox"
