@@ -49,7 +49,6 @@ def catalog_inventory(catalog: dict[str, Any]) -> dict[str, Any]:
             k: {
                 "display_name": v["display_name"],
                 "table_id": v["table_id"],
-                "records_count": v.get("records_count"),
                 "field_count": v.get("field_count"),
                 "cluster": v.get("cluster"),
                 "purpose_hint": v.get("purpose_hint"),

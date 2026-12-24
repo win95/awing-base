@@ -178,7 +178,16 @@ def resource_catalog(alias: str) -> str:
     description="Table inventory snapshot (18 tables, links, clusters).",
 )
 def resource_inventory() -> str:
-    return (CATALOG_DIR / "sales-crm-inventory.json").read_text(encoding="utf-8")
+    return json.dumps(_inventory_file("sales-crm-inventory.json"), ensure_ascii=False, indent=2)
+
+
+def _inventory_file(name: str) -> dict[str, Any]:
+    """The table snapshot without its row counts: they date from the scan, maybe
+    of another Base, and were reported to users as today's totals."""
+    data = json.loads((CATALOG_DIR / name).read_text(encoding="utf-8"))
+    for table in (data.get("tables") or {}).values():
+        table.pop("records_count", None)
+    return data
 
 
 def _skill_path(name: str) -> Path:
@@ -338,7 +347,10 @@ def base_skill(name: str = "") -> str:
 @mcp.tool(
     name="base_inventory",
     annotations=READ_ONLY,
-    description="Snapshot 18 tables, clusters, and link map from catalog + inventory file.",
+    description=(
+        "Snapshot 18 tables, clusters, and link map from catalog + inventory file. "
+        "No row counts: count with base_analytics (count_all)."
+    ),
 )
 def base_inventory(
     catalog_alias: str | None = None,
@@ -700,7 +712,7 @@ def base_explore(
                 return _ok(explore_refresh(catalog))
             path = CATALOG_DIR / catalog.get("inventory_file", "sales-crm-inventory.json")
             if path.is_file():
-                return _ok(json.loads(path.read_text(encoding="utf-8")))
+                return _ok(_inventory_file(path.name))
             return _ok(explore_refresh(catalog))
 
         if refresh:
