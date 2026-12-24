@@ -95,6 +95,12 @@ class Lark:
     search_fn: Callable[..., dict[str, Any]] | None = None
     get_fn: Callable[..., dict[str, Any] | None] | None = None
     mutate_fn: Callable[..., Any] | None = None
+    # True when list/search/get/mutate already apply the requester's Base
+    # role rules (guard.guarded_lark): person checks below are then skipped.
+    row_rules: bool = False
+    # (table, fields, record_id) -> None or raises: the role write check,
+    # also run before a preview so a write that will fail is never proposed.
+    write_check: Callable[..., None] | None = None
     _labels: dict[tuple[str, str], dict[str, Any] | None] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -319,7 +325,8 @@ def resolve_people(lark: Lark, requester: str, owner: str | None) -> tuple[dict,
         raise ScopeError("Thiếu requester: truyền email của người dùng hiện tại")
     req = resolve_staff(lark, requester, "người dùng")
     own = req if not owner or owner.strip() in (requester.strip(), req["open_id"]) else resolve_staff(lark, owner, "người phụ trách")
-    check_scope(req, own)
+    if not lark.row_rules:
+        check_scope(req, own)
     return req, own
 
 
@@ -373,17 +380,34 @@ def _fill_client_names(lark: Lark, items: list[dict[str, Any]]) -> None:
             i["brand"] = _label(lark.get("brand", i["brand_id"]), "name")
 
 
-def crm_lookup(lark: Lark, kind: str, query: str, limit: int = 5) -> dict[str, Any]:
+def crm_lookup(
+    lark: Lark,
+    kind: str,
+    query: str,
+    limit: int = 5,
+    row_ok: Callable[[str, dict[str, Any]], bool] | None = None,
+) -> dict[str, Any]:
+    """Name search. ``row_ok(table, record)`` drops rows outside the
+    requester's scope (guard.Gate, Agent_CRM server)."""
     if kind not in _KINDS:
         raise ValueError(f"kind phải là một trong {sorted(_KINDS)}")
     limit = max(1, min(int(limit or 5), 10))
+    hidden = 0
     if kind == "staff":
         items = staff_find(lark, query, limit)
     else:
         table, search_field = _KINDS[kind]
-        items = [_slim(kind, r, lark) for r in lark.search(table, query, search_field, limit)]
+        found = lark.search(table, query, search_field, limit)
+        if row_ok is not None:
+            kept = [r for r in found if row_ok(table, r)]
+            hidden, found = len(found) - len(kept), kept
+        items = [_slim(kind, r, lark) for r in found]
         _fill_client_names(lark, items)
-    return {"kind": kind, "query": query, "count": len(items), "items": items}
+    out = {"kind": kind, "query": query, "count": len(items), "items": items}
+    if hidden:
+        out["hidden"] = hidden
+        out["authz_note"] = f"{hidden} kết quả nằm ngoài phạm vi dữ liệu của người hỏi đã được bỏ ra."
+    return out
 
 
 def resolve_one(lark: Lark, kind: str, ref: str) -> dict[str, Any]:
@@ -699,6 +723,8 @@ def activity_upsert(
         "conflicts": conflicts,
         "warnings": warnings,
     }
+    if lark.write_check is not None:
+        lark.write_check(T_ACTIVITY, fields, record_id)
     if dry_run:
         result["next"] = "Trình bày preview, chờ người dùng xác nhận rồi gọi lại với dry_run=false"
         return result

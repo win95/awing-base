@@ -47,13 +47,17 @@ def list_all(lark: Lark, table: str, conditions: list[list[Any]], cap: int = 200
     """Every matching record, page by page (record-list caps one page at 200)."""
     fj = json.dumps({"logic": "and", "conditions": conditions}, ensure_ascii=False) if conditions else None
     out: list[dict] = []
-    while len(out) < cap:
+    seen = 0  # rows Lark returned; a guarded list_fn drops some (raw_count)
+    while seen < cap:
         kwargs: dict[str, Any] = {"limit": PAGE, "filter_json": fj}
-        if out:
-            kwargs["offset"] = len(out)
-        page = (lark.list_fn(lark.catalog, table, **kwargs).get("records") or [])
+        if seen:
+            kwargs["offset"] = seen
+        res = lark.list_fn(lark.catalog, table, **kwargs)
+        page = res.get("records") or []
+        raw = int(res.get("raw_count", len(page)))
         out += page
-        if len(page) < PAGE:
+        seen += raw
+        if raw < PAGE:
             break
     return out[:cap]
 
@@ -110,14 +114,23 @@ def lookup(
     limit: int = 5,
     dept: str | None = None,
     leaders_only: bool = False,
+    requester: str = "",
+    row_ok=None,
 ) -> dict[str, Any]:
-    """crm_lookup: a name search, or (kind=staff, no query) the staff list."""
+    """crm_lookup: a name search, or (kind=staff, no query) the staff list,
+    or (kind=roles) the Base permission roles for the user-service sync.
+    On the Agent_CRM server ``lark`` already applies the requester's Base
+    role rules (guard.guarded_lark); ``requester`` only selects them."""
+    if kind == "roles":
+        from tools.base_agent.base_roles import roles_snapshot
+
+        return {"kind": "roles", **roles_snapshot(lark.catalog)}
     if kind == "staff" and not (query or "").strip():
         out = staff_list(lark, dept=dept, leaders_only=leaders_only)
         return {"kind": "staff", "query": "", **out}
     if not (query or "").strip():
         raise ValueError("query bắt buộc trừ khi kind=staff (liệt kê nhân viên)")
-    out = act.crm_lookup(lark, kind, query, limit)
+    out = act.crm_lookup(lark, kind, query, limit, row_ok=row_ok)
     if kind == "staff" and (dept or leaders_only):
         out["items"] = [
             s for s in out["items"] if (not dept or s["dept"] == dept) and (not leaders_only or s["is_leader"])
@@ -221,7 +234,8 @@ def pipeline_summary(
 ) -> dict[str, Any]:
     req = resolve_staff(lark, requester, "người dùng")
     dept = dept or req["dept"]
-    act.require_authz("dept_summary", req, dept=dept)
+    if not lark.row_rules:  # with Base role rules the deals below are already limited
+        act.require_authz("dept_summary", req, dept=dept)
     team = staff_list(lark, dept=dept, with_email_only=False)["items"]
     # aggregate rows name people by Lark account name; report by Họ tên
     display = {}

@@ -22,6 +22,19 @@ Agent kết nối trực tiếp MCP server (không qua skill loader của OpenCo
 - **quy trình & form Lark (chính thức):** `awing-base://skill/user-guide-crm`, dashboard: `.../user-guide-dashboard` — `base_skill({name:"user-guide-crm"})`
 - **Lark Task / IM / bitable (MCP riêng `mcp_tools_bot`):** `mcp_tools_bot_skill({})` hoặc `awing-base://mcp-tools-bot/skill` — không thay thế CRM trên server này.
 
+## Phân quyền dữ liệu (server của Agent_CRM)
+
+Khi server bật `AWING_AUTHZ_ENFORCE=1`, mọi tool đọc/ghi dữ liệu (`crm_lookup`,
+`base_record_*`, `base_analytics`, `activity_*`, `crm_report`) cần `requester` = email
+người dùng hiện tại, và làm đúng theo **role của người đó trên Lark Base** (quyền nâng
+cao): bảng nào xem được, dòng nào xem / sửa được, cột nào bị ẩn.
+
+- Tool trả `{"error": "forbidden", "message": …}`: dùng nguyên câu `message`.
+- Có `authz_note`: một phần dòng đã bị bỏ vì nằm ngoài phạm vi role.
+- Có `hidden_fields`: role không cho xem các cột đó; không suy đoán giá trị.
+- `base_analytics` có thể trả `computed_locally: true`: số được tính trên đúng các dòng
+  người hỏi xem được.
+
 ## Luồng nghiệp vụ CRM (tài liệu Awing)
 
 ```text
@@ -41,6 +54,7 @@ Chi tiết view/form (CREATE DEAL INFO, CREATE SALE VALUE, DEAL BY STAGES, Trố
 5. **Xoá là nguy hiểm.** `base_record_delete` bắt buộc `confirm=true`. Luôn đọc và hiển thị tên + `record_id` trước, gọi thử `confirm=false`, và chỉ `confirm=true` sau khi người dùng xác nhận rõ ràng.
 6. **Đúng định dạng giá trị.** Select là **mảng** (`["Meeting"]`), datetime là chuỗi `"YYYY-MM-DD HH:mm"`, link/user là `[{"id": "rec..."/"ou..."}]`. Sai định dạng sẽ bị API từ chối hoặc ghi rỗng.
 7. **Trả lời bằng tên, không bằng mã `rec...`.** Với người dùng cuối: luôn dùng **nhãn nghiệp vụ** (vd. `Tiêu đề`, `Deal Name`, `Tên pháp nhân`, `Họ tên`). `record_id` chỉ đưa vào ngoặc phụ hoặc mục «Tham chiếu» — **không** liệt kê danh sách việc chờ chỉ gồm mã record. Xem mục **Nhãn hiển thị** bên dưới.
+8. **Kèm link mở trên Lark Base.** Kết quả tool có sẵn link: `url` (một bản ghi, hoặc vừa ghi xong), `url_template` (nhiều bản ghi: thay `{record_id}` bằng `record_id` của dòng), `table_url` (số tổng hợp). Đưa vào câu trả lời dạng `[nhãn](link)`. Không tự ghép link; tool không trả link (dry-run, bị từ chối, không có kết quả) thì bỏ qua.
 
 ## Bootstrap (làm 1 lần mỗi phiên)
 

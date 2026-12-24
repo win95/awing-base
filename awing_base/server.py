@@ -28,6 +28,11 @@ from tools.base_agent.cbc import cbc_bundle, cbc_summary  # noqa: E402
 from tools.base_agent.cluster_bundle import cluster_bundle  # noqa: E402
 from tools.base_agent import activity as act  # noqa: E402
 from tools.base_agent import crm_ops  # noqa: E402
+from tools.base_agent import guard  # noqa: E402
+from tools.base_agent import links  # noqa: E402
+from tools.base_agent import local_query  # noqa: E402
+from tools.base_agent.records import fetch_record_row  # noqa: E402
+from tools.base_agent.table_ref import table_id_to_key  # noqa: E402
 from tools.base_agent.core import (  # noqa: E402
     catalog_inventory,
     data_query,
@@ -105,6 +110,8 @@ mcp = MCPServer(
         "Swap Lark Base via env AWING_BASE_TOKEN or AWING_BASE_URL (overrides catalog JSON). "
         "Catalog write_policy and write_table_allowlist apply to mutate/delete. "
         "When replying to the user, use record labels (Tiêu đề, Deal Name, Họ tên…) not bare rec IDs. "
+        "Results carry a Lark Base link: url (one row), url_template (put a row's record_id in it) or "
+        "table_url (totals). End the answer with it as a markdown link; never build or guess one. "
         "For Lark Task/IM/bitable official MCP (mcp_tools_bot on :3003) call mcp_tools_bot_skill "
         "or resource awing-base://mcp-tools-bot/skill."
     ),
@@ -137,6 +144,10 @@ def _ok(data: Any) -> str:
 
 def _err(message: str) -> str:
     return json.dumps({"ok": False, "error": message}, ensure_ascii=False, indent=2)
+
+
+def _forbidden(exc: Exception) -> str:
+    return json.dumps({"ok": False, "error": "forbidden", "message": str(exc)}, ensure_ascii=False, indent=2)
 
 
 def _cat(
@@ -384,10 +395,12 @@ def base_schema(
         "Read records: mode=list (limit, filter_json, view_id), mode=get (record_id), "
         "mode=search (keyword, search_field, limit). field_names = only these columns "
         "(deal_management has 47; pass the ones you need to keep results small)."
+        + " requester = current user's email (required on the Agent_CRM server: only what the user's Lark Base role shows — other rows are left out, hidden columns listed in hidden_fields)."
     ),
 )
 def base_record_read(
     table: str,
+    requester: str = "",
     mode: Literal["list", "get", "search"] = "list",
     record_id: str | None = None,
     keyword: str | None = None,
@@ -403,7 +416,14 @@ def base_record_read(
     try:
         catalog = _cat(catalog_alias, base_token, base_url)
         key = resolve_table_key(catalog, table)
+        gate = guard.Gate(catalog, requester)
+        gate.table(key)
         wanted = [f for f in (field_names or []) if f]
+        if gate.on and wanted:
+            # the columns the role rules read decide what may be shown: always fetch them
+            fetch_names = wanted + [c for c in gate.needed_fields(key) if c not in wanted]
+        else:
+            fetch_names = wanted
         if mode == "get":
             if not record_id:
                 raise ValueError("mode=get requires record_id")
@@ -419,14 +439,29 @@ def base_record_read(
                 search_field=search_field,
             )
         else:
-            payload = record_list(
-                catalog,
-                key,
-                limit=limit,
-                filter_json=filter_json or None,
-                view_id=view_id,
-                field_names=wanted or None,
-            )
+            pushed = gate.list_filter(key, filter_json or None)
+            try:
+                payload = record_list(
+                    catalog, key, limit=limit, filter_json=pushed, view_id=view_id, field_names=fetch_names or None
+                )
+            except RuntimeError:
+                if pushed == (filter_json or None):
+                    raise
+                # Lark refused the role filter: read unfiltered, rows are checked below
+                payload = record_list(
+                    catalog, key, limit=limit, filter_json=filter_json or None, view_id=view_id,
+                    field_names=fetch_names or None,
+                )
+        if gate.on and isinstance(payload, dict):
+            if mode == "get":
+                payload["records"] = [gate.one(key, r) for r in payload.get("records") or []]
+            else:
+                payload["records"], hidden = gate.rows(key, payload.get("records") or [])
+                payload["count"] = len(payload["records"])
+                if hidden:
+                    payload["authz_note"] = gate.note(hidden)
+        # before the projection: a row is "missing" only when all its cells are empty
+        payload = links.attach(catalog, key, payload, record_id=record_id if mode == "get" else None)
         if wanted and isinstance(payload, dict):
             # Same projection for get/search (list already asked Lark for it).
             for rec in payload.get("records") or []:
@@ -434,6 +469,8 @@ def base_record_read(
                     rec["fields"] = {k: v for k, v in rec["fields"].items() if k in wanted}
                     rec.pop("field_types", None)
         return _ok({"mode": mode, **payload} if isinstance(payload, dict) else payload)
+    except guard.Denied as exc:
+        return _forbidden(exc)
     except Exception as exc:  # noqa: BLE001
         logger.exception("base_record_read")
         return _err(str(exc))
@@ -445,11 +482,13 @@ def base_record_read(
     description=(
         "Linked context for one record: mode=graph (slice), cbc (CBC bundle), "
         "cluster (deal hub 1-hop), label (link_resolve primary labels)."
+        + " requester = current user's email (required on the Agent_CRM server: only what the user's Lark Base role shows — other rows are left out, hidden columns listed in hidden_fields)."
     ),
 )
 def base_record_relations(
     table: str,
     record_id: str,
+    requester: str = "",
     mode: Literal["graph", "cbc", "cluster", "label"] = "graph",
     catalog_alias: str | None = None,
     base_token: str | None = None,
@@ -458,15 +497,27 @@ def base_record_relations(
     try:
         catalog = _cat(catalog_alias, base_token, base_url)
         key = resolve_table_key(catalog, table)
+        gate = guard.Gate(catalog, requester)
+        gate.table(key)
+        if gate.on and mode in ("label", "graph"):
+            row = fetch_record_row(catalog, key, record_id)
+            if row:
+                gate.one(key, row)
         if mode == "cbc":
-            payload = cbc_bundle(catalog, key, record_id)
+            payload = gate.bundle(cbc_bundle(catalog, key, record_id))
         elif mode == "cluster":
-            payload = cluster_bundle(catalog, key, record_id)
+            payload = gate.bundle(cluster_bundle(catalog, key, record_id))
         elif mode == "label":
             payload = link_resolve(catalog, key, record_id)
         else:
             payload = graph_slice(catalog, key, record_id)
+            if gate.on and isinstance(payload, dict) and "fields" in payload:
+                seen = gate.one(key, {"record_id": record_id, "fields": payload["fields"]})
+                payload["fields"] = seen["fields"]
+        payload = links.attach(catalog, key, payload, record_id=record_id)
         return _ok({"mode": mode, **payload} if isinstance(payload, dict) else payload)
+    except guard.Denied as exc:
+        return _forbidden(exc)
     except Exception as exc:  # noqa: BLE001
         logger.exception("base_record_relations")
         return _err(str(exc))
@@ -478,11 +529,13 @@ def base_record_relations(
     description=(
         "Create (no record_id) or update Lark rows. Use dry_run=true to preview; "
         "only fields allowed by catalog write_policy."
+        " requester = current user's email (required on the Agent_CRM server: only rows and columns the user's Lark Base role lets them edit)."
     ),
 )
 def base_record_mutate(
     table: str,
     fields_json: str,
+    requester: str = "",
     record_id: str | None = None,
     dry_run: bool = False,
     catalog_alias: str | None = None,
@@ -494,15 +547,25 @@ def base_record_mutate(
         fields = json.loads(fields_json)
         if not isinstance(fields, dict):
             raise ValueError("fields_json must be a JSON object")
-        return _ok(
-            record_mutate(
-                catalog,
-                resolve_table_key(catalog, table),
-                fields,
-                record_id=record_id,
-                dry_run=dry_run,
-            )
+        key = resolve_table_key(catalog, table)
+        gate = guard.Gate(catalog, requester)
+        if gate.on:
+            existing = fetch_record_row(catalog, key, record_id) if record_id else None
+            if record_id and existing is None:
+                raise ValueError(f"record {record_id} not found")
+            gate.write(key, existing, fields)
+        payload = record_mutate(
+            catalog,
+            key,
+            fields,
+            record_id=record_id,
+            dry_run=dry_run,
         )
+        if not dry_run:
+            payload = links.attach(catalog, key, payload, record_id=record_id or act._created_id(payload))
+        return _ok(payload)
+    except guard.Denied as exc:
+        return _forbidden(exc)
     except Exception as exc:  # noqa: BLE001
         return _err(str(exc))
 
@@ -510,11 +573,15 @@ def base_record_mutate(
 @mcp.tool(
     name="base_record_delete",
     annotations=DELETE,
-    description="Delete records on Lark. Requires confirm=true after explicit user approval.",
+    description=(
+        "Delete records on Lark. Requires confirm=true after explicit user approval."
+        " requester = current user's email (required on the Agent_CRM server: only rows and columns the user's Lark Base role lets them edit)."
+    ),
 )
 def base_record_delete(
     table: str,
     record_ids_json: str,
+    requester: str = "",
     confirm: bool = False,
     catalog_alias: str | None = None,
     base_token: str | None = None,
@@ -525,14 +592,24 @@ def base_record_delete(
         ids = json.loads(record_ids_json)
         if not isinstance(ids, list):
             raise ValueError("record_ids_json must be a JSON array")
+        key = resolve_table_key(catalog, table)
+        gate = guard.Gate(catalog, requester)
+        if gate.on:
+            for rid in ids:
+                existing = fetch_record_row(catalog, key, str(rid))
+                if existing is None:
+                    raise ValueError(f"record {rid} not found")
+                gate.write(key, existing, None)
         return _ok(
             record_delete(
                 catalog,
-                resolve_table_key(catalog, table),
+                key,
                 ids,
                 confirm=confirm,
             )
         )
+    except guard.Denied as exc:
+        return _forbidden(exc)
     except Exception as exc:  # noqa: BLE001
         return _err(str(exc))
 
@@ -544,27 +621,58 @@ def base_record_delete(
         "mode=views lists table views; mode=data_query runs aggregate DSL (dsl_json). "
         "datasource.table.tableId may be the table key (e.g. \"deal_management\"): the "
         "server swaps in the id of the Base in use (real or sandbox copy)."
+        " requester = current user's email (required on the Agent_CRM server): counts only the rows"
+        " the user's Lark Base role shows (computed_locally=true when awing-base had to compute it)."
     ),
 )
 def base_analytics(
     mode: Literal["views", "data_query"],
     table: str | None = None,
     dsl_json: str = "",
+    requester: str = "",
     catalog_alias: str | None = None,
     base_token: str | None = None,
     base_url: str | None = None,
 ) -> str:
     try:
         catalog = _cat(catalog_alias, base_token, base_url)
+        gate = guard.Gate(catalog, requester)
         if mode == "data_query":
             if not dsl_json:
                 raise ValueError("mode=data_query requires dsl_json (JSON string)")
-            payload = data_query(catalog, dsl_json)
+            dsl_key = None
+            if gate.on:
+                dsl = json.loads(dsl_json)
+                ref = str((((dsl.get("datasource") or {}).get("table")) or {}).get("tableId") or "")
+                if not ref:
+                    raise ValueError("dsl_json needs datasource.table.tableId")
+                dsl_key = table_id_to_key(catalog, ref) if ref.startswith("tbl") else resolve_table_key(catalog, ref)
+                if not dsl_key:
+                    raise guard.Denied("Bảng này không xem được qua bot.")
+                # limited to the rows the requester's roles read: role filters
+                # added to the query, or the query run here over those rows
+                dsl, local = gate.analytics(dsl_key, dsl)
+                if local:
+                    try:
+                        local_query.check(dsl)
+                    except local_query.Unsupported as exc:
+                        raise guard.Denied(guard.ANALYTICS_LOCAL.format(what=exc)) from exc
+                    rows = crm_ops.list_all(guard.guarded_lark(catalog, gate), dsl_key, [], cap=LOCAL_QUERY_ROWS)
+                    payload = {"data": local_query.run(dsl, rows, gate.local_match(dsl_key))}
+                    if len(rows) >= LOCAL_QUERY_ROWS:
+                        payload["authz_note"] = f"Chỉ tính trên {LOCAL_QUERY_ROWS} dòng đầu trong phạm vi của bạn."
+                    return _ok({"mode": mode, **links.attach(catalog, dsl_key, payload)})
+                dsl_json = json.dumps(dsl, ensure_ascii=False)
+            payload = links.attach(catalog, dsl_key or _dsl_table(catalog, dsl_json), data_query(catalog, dsl_json))
         else:
             if not table:
                 raise ValueError("mode=views requires table")
-            payload = view_list(catalog, resolve_table_key(catalog, table))
+            key = resolve_table_key(catalog, table)
+            gate.table(key)
+            payload = view_list(catalog, key)
         return _ok({"mode": mode, **payload} if isinstance(payload, dict) else payload)
+    except guard.Denied as exc:
+        return _forbidden(exc)
     except Exception as exc:  # noqa: BLE001
         logger.exception("base_analytics")
         return _err(str(exc))
@@ -606,16 +714,48 @@ def base_explore(
         return _err(str(exc))
 
 
-ACTIVITY_CATALOG = "sales-crm-full"
-
-
-def _act_call(fn, catalog_alias: str | None, **kwargs: Any) -> str:
+def _dsl_table(catalog: dict[str, Any], dsl_json: str) -> str | None:
+    """Table key a data_query reads, None when unknown (only used for its link)."""
     try:
-        lark = act.Lark(_cat(catalog_alias or ACTIVITY_CATALOG, None, None))
-        return _ok(fn(lark, **kwargs))
+        ref = str(json.loads(dsl_json)["datasource"]["table"]["tableId"])
+        return table_id_to_key(catalog, ref) if ref.startswith("tbl") else resolve_table_key(catalog, ref)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+ACTIVITY_CATALOG = "sales-crm-full"
+# data_query run in awing-base over the requester's readable rows: row cap
+LOCAL_QUERY_ROWS = 20000
+LOOKUP_TABLES = {"deal": act.T_DEAL, "contact": act.T_CONTACT, "client": act.T_CLIENT, "staff": act.T_STAFF}
+
+
+def _act_call(
+    fn,
+    catalog_alias: str | None,
+    _gate_staff: bool = False,
+    _service: bool = False,
+    _table: str | None = None,
+    **kwargs: Any,
+) -> str:
+    """Run an activity/report tool. On the Agent_CRM server (AWING_AUTHZ_ENFORCE=1)
+    its reads and writes go through the requester's Base role rules
+    (guard.guarded_lark); Staff stays readable to resolve people unless
+    ``_gate_staff`` (crm_lookup kind=staff). ``_service``: a sync call
+    without requester, read as is (crm_lookup kind=staff/roles).
+    ``_table``: the table the result links to on Lark Base."""
+    try:
+        catalog = _cat(catalog_alias or ACTIVITY_CATALOG, None, None)
+        gate = guard.Gate(catalog, kwargs.get("requester") or "")
+        if gate.on and not _service:
+            gate.require()
+            exempt = () if _gate_staff else (act.T_STAFF,)
+            lark = guard.guarded_lark(catalog, gate, exempt=exempt)
+        else:
+            lark = act.Lark(catalog)
+        return _ok(links.attach(catalog, _table, fn(lark, **kwargs)))
     except act.LookupError_ as exc:
         return json.dumps({"ok": False, **exc.as_dict()}, ensure_ascii=False, indent=2)
-    except act.ScopeError as exc:
+    except (act.ScopeError, guard.Denied) as exc:
         return json.dumps({"ok": False, "error": "forbidden", "message": str(exc)}, ensure_ascii=False, indent=2)
     except ValueError as exc:
         return json.dumps({"ok": False, "error": "invalid", "message": str(exc)}, ensure_ascii=False, indent=2)
@@ -632,19 +772,30 @@ def _act_call(fn, catalog_alias: str | None, **kwargs: Any) -> str:
         "email or ou_ open_id). Returns record_id + name + client name (+stage/PIC for deals, "
         "title/email for contacts, dept/BU Leader for staff). kind=staff with empty query lists "
         "active staff (optional dept, leaders_only). Use instead of base_record_read to pick a "
-        "Deal/Contact for an activity or to find people."
+        "Deal/Contact for an activity or to find people. requester = current user's email "
+        "(required on the Agent_CRM server: only rows the user's Lark Base role shows). "
+        "kind=roles (service sync, not for answers): the Base permission roles with their "
+        "rules and members; query is ignored."
     ),
 )
 def crm_lookup(
-    kind: Literal["deal", "contact", "client", "staff"],
+    kind: Literal["deal", "contact", "client", "staff", "roles"],
     query: str = "",
     limit: int = 5,
     dept: str | None = None,
     leaders_only: bool = False,
+    requester: str = "",
     catalog_alias: str | None = None,
 ) -> str:
+    if guard.enforced() and not (requester or "").strip() and kind in ("staff", "roles"):
+        # service sync (lark-frame StaffSync): no requester, nothing is filtered
+        return _act_call(
+            crm_ops.lookup, catalog_alias, _service=True, kind=kind, query=query, limit=limit, dept=dept,
+            leaders_only=leaders_only,
+        )
     return _act_call(
-        crm_ops.lookup, catalog_alias, kind=kind, query=query, limit=limit, dept=dept, leaders_only=leaders_only
+        crm_ops.lookup, catalog_alias, _gate_staff=True, _table=LOOKUP_TABLES.get(kind), requester=requester, kind=kind, query=query, limit=limit,
+        dept=dept, leaders_only=leaders_only,
     )
 
 
@@ -658,8 +809,8 @@ def crm_lookup(
         "mode=free_slots: free working-hour slots (Mon–Fri 08:30–12:00 / 13:30–17:30 Vietnam "
         "time, never in the past; duration_min, count) ready for activity_upsert, minus Lark "
         "Calendar busy time when the server enables it (see note). "
-        "requester = current user's email (required; own activities, a BU leader also their "
-        "department's). owner = email/open_id/name, default requester. Dates 'YYYY-MM-DD' or "
+        "requester = current user's email (required; on the Agent_CRM server the activities the "
+        "user's Lark Base role shows). owner = email/open_id/name, default requester. Dates 'YYYY-MM-DD' or "
         "'YYYY-MM-DD HH:mm'; default today..+7 days."
     ),
 )
@@ -692,6 +843,7 @@ def activity_list(
     return _act_call(
         act.activity_list,
         catalog_alias,
+        _table=act.T_ACTIVITY,
         requester=requester,
         owner=owner,
         from_date=from_date,
@@ -743,6 +895,7 @@ def activity_upsert(
         return _act_call(
             crm_ops.activity_batch,
             catalog_alias,
+            _table=act.T_ACTIVITY,
             requester=requester,
             items=items,
             dry_run=dry_run,
@@ -751,6 +904,7 @@ def activity_upsert(
     return _act_call(
         act.activity_upsert,
         catalog_alias,
+        _table=act.T_ACTIVITY,
         requester=requester,
         title=title,
         type=type,
@@ -790,8 +944,8 @@ def crm_report(
     catalog_alias: str | None = None,
 ) -> str:
     if kind == "dept_summary":
-        return _act_call(crm_ops.pipeline_summary, catalog_alias, requester=requester, dept=dept, stale_days=days)
-    return _act_call(crm_ops.deal_stale, catalog_alias, requester=requester, owner=owner, days=days, limit=limit)
+        return _act_call(crm_ops.pipeline_summary, catalog_alias, _table=act.T_DEAL, requester=requester, dept=dept, stale_days=days)
+    return _act_call(crm_ops.deal_stale, catalog_alias, _table=act.T_DEAL, requester=requester, owner=owner, days=days, limit=limit)
 
 
 def main() -> None:

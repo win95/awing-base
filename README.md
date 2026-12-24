@@ -70,12 +70,51 @@ File: `config/awing-base.env` (copy từ [config/awing-base.env.example](config/
 | `LARKSUITE_CLI_PROFILE` | profile đang dùng của lark-cli | Profile riêng cho app CRM, để không đụng phiên đăng nhập cá nhân |
 | `AWING_MCP_HOST` / `AWING_MCP_PORT` | `0.0.0.0` / `8008` | HTTP MCP |
 | `AWING_JWT_KEY_FILE` | `config/jwt/key` | Secret HS256 (nếu dùng) |
+| `AWING_USER_SERVICE_URL` / `AWING_USER_SERVICE_API_KEY` | — | Trung tâm phân quyền CRM (user-service) |
+| `AWING_AUTHZ_ENFORCE` | tắt | `1` = chặn theo phạm vi dữ liệu người hỏi ở mọi tool đọc/ghi (server của Agent_CRM). Tắt = như cũ (Cursor, script) |
 
 Alias tương thích: `LARK_BASE_CATALOG`, `LARK_BASE_TOKEN`, `LARK_BASE_URL`, `LARK_IDENTITY`.
 
 **Ưu tiên target Base:** tham số tool `base_token` / `base_url` → biến môi trường → giá trị trong catalog JSON.
 
 Catalog giữ **schema bảng** (`table_id`, writable); khi đổi Base cùng cấu trúc (clone/staging) chỉ cần đổi token/URL. Base khác schema → chạy `base_explore(refresh=true)` hoặc catalog/inventory mới.
+
+## Phân quyền dữ liệu (`AWING_AUTHZ_ENFORCE=1`)
+
+Nguồn luật: các role quyền nâng cao (advanced permission) cài trên Base. Bot không
+bao giờ cho một người xem / sửa nhiều hơn role của họ trên Lark Base.
+
+1. `crm_lookup(kind=roles)` đọc luật của từng role (`+role-list` / `+role-get`, app cần
+   `base:role:read`), thành viên role tự tạo (`bitable/v1 …/roles/{id}/members`) và
+   người được chia sẻ Base (`drive/v1/permissions/{token}/members`: `edit` → Editor,
+   `view` → Reader, `full_access` → `full_access`), trong
+   [tools/base_agent/base_roles.py](tools/base_agent/base_roles.py).
+2. lark-frame đồng bộ kết quả sang user-service 10 phút một lần; user-service gộp các
+   role của người hỏi thành luật theo từng bảng (`GET /authz/crm/scope`).
+3. [tools/base_agent/guard.py](tools/base_agent/guard.py) áp luật đó lên dòng, theo đúng
+   nghĩa của Lark: xem = dòng được sửa (bộ lọc sửa; không có = mọi dòng) cộng mọi dòng
+   khi `other_record_all_read`, hoặc dòng khớp bộ lọc xem; cột `no_perm` bị ẩn; sửa / xoá /
+   thêm theo bộ lọc sửa và `record_operations`; cột ghi phải là `edit` (thêm: `edit` /
+   `create`). Điều kiện cột người không có giá trị = người hỏi. Tên bảng trong role khớp
+   `display_name` của catalog.
+
+| Tool | Khi bật |
+|------|---------|
+| `base_record_read` | bảng role không mở → `forbidden`; bỏ dòng ngoài phạm vi (`authz_note`), ẩn cột `no_perm` (`hidden_fields`); `get` dòng ngoài phạm vi → `forbidden`. Điều kiện của role được đẩy xuống bộ lọc Lark khi viết được một tầng (trang đủ dòng hơn), dòng vẫn được kiểm lại |
+| `base_record_relations` | bản ghi gốc phải xem được; các bản ghi liên kết được lọc như trên |
+| `base_analytics` | `data_query`: thêm điều kiện của role vào `filters`; khi Lark không nhận được (từ 2 điều kiện cột người trở lên — Lark báo "failed to convert user open_id", nhóm lồng nhau, bộ lọc riêng của truy vấn) thì tính ngay trong awing-base trên các dòng xem được ([tools/base_agent/local_query.py](tools/base_agent/local_query.py), kết quả có `computed_locally`). Cột `no_perm` → `forbidden` |
+| `base_record_mutate` / `base_record_delete` | theo bộ lọc sửa, thao tác thêm / xoá và quyền từng cột |
+| `crm_lookup`, `activity_*`, `crm_report` | đọc / ghi qua `guard.guarded_lark`: cùng luật dòng; bảng Staff vẫn đọc đủ để xác định người (trừ `crm_lookup kind=staff`) |
+
+Giới hạn:
+- Điều kiện "Người tạo" (`CreatedUser`) chỉ kiểm được trên bảng có cột kiểu người tạo
+  (Deal: `Created By`, Pipeline Opp Actual: `Người tạo`); bảng khác bot không biết người
+  tạo nên điều kiện đó không khớp (bot cho xem ít hơn Base, không nhiều hơn). Khi tạo
+  mới thì người tạo là người hỏi.
+- Thành viên role là nhóm chat / phòng ban chưa được tính.
+- Cột không có trong danh sách cột của role (chế độ `specify`) bị ẩn, trừ cột hệ thống.
+- Không có `requester` hoặc user-service không trả lời: từ chối mọi thứ. Gọi
+  `crm_lookup(kind=staff|roles)` không `requester` là lời gọi đồng bộ của lark-frame.
 
 ## Resources
 
@@ -103,6 +142,11 @@ Catalog giữ **schema bảng** (`table_id`, writable); khi đổi Base cùng c�
 | `base_record_delete` | `confirm=true` bắt buộc | destructive |
 | `base_analytics` | `mode`: `views` \| `data_query` | readOnly |
 | `base_explore` | `target`: `inventory` \| `blocks`, `refresh` | admin (ghi file repo khi refresh) |
+
+Kết quả đọc/ghi kèm link mở trên Lark Base (`tools/base_agent/links.py`): `url` cho một bản
+ghi hoặc bản ghi vừa ghi, `url_template` cho danh sách, `table_url` cho số tổng hợp. Tên miền
+lấy từ `AWING_BASE_URL` (không có thì `base_url` của catalog), token từ Base đang dùng. Bản xem
+trước, lệnh bị từ chối và dòng không tồn tại không có link.
 
 ## Skill
 
