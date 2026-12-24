@@ -770,7 +770,8 @@ def _act_call(
     description=(
         "Compact lookup with names: kind=deal|contact|client|staff, query=name (staff also by "
         "email or ou_ open_id). Returns record_id + name + client name (+stage/PIC for deals, "
-        "title/email for contacts, dept/BU Leader for staff). kind=staff with empty query lists "
+        "title/email for contacts, dept/BU Leader for staff); limit up to 20, has_more=true means "
+        "the list is cut: never report count as the total then. kind=staff with empty query lists "
         "active staff (optional dept, leaders_only). Use instead of base_record_read to pick a "
         "Deal/Contact for an activity or to find people. requester = current user's email "
         "(required on the Agent_CRM server: only rows the user's Lark Base role shows). "
@@ -781,7 +782,7 @@ def _act_call(
 def crm_lookup(
     kind: Literal["deal", "contact", "client", "staff", "roles"],
     query: str = "",
-    limit: int = 5,
+    limit: int = 10,
     dept: str | None = None,
     leaders_only: bool = False,
     requester: str = "",

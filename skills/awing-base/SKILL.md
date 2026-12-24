@@ -54,7 +54,7 @@ Chi tiết view/form (CREATE DEAL INFO, CREATE SALE VALUE, DEAL BY STAGES, Trố
 5. **Xoá là nguy hiểm.** `base_record_delete` bắt buộc `confirm=true`. Luôn đọc và hiển thị tên + `record_id` trước, gọi thử `confirm=false`, và chỉ `confirm=true` sau khi người dùng xác nhận rõ ràng.
 6. **Đúng định dạng giá trị.** Select là **mảng** (`["Meeting"]`), datetime là chuỗi `"YYYY-MM-DD HH:mm"`, link/user là `[{"id": "rec..."/"ou..."}]`. Sai định dạng sẽ bị API từ chối hoặc ghi rỗng.
 7. **Trả lời bằng tên, không bằng mã `rec...`.** Với người dùng cuối: luôn dùng **nhãn nghiệp vụ** (vd. `Tiêu đề`, `Deal Name`, `Tên pháp nhân`, `Họ tên`). `record_id` chỉ đưa vào ngoặc phụ hoặc mục «Tham chiếu» — **không** liệt kê danh sách việc chờ chỉ gồm mã record. Xem mục **Nhãn hiển thị** bên dưới.
-8. **Kèm link mở trên Lark Base.** Kết quả tool có sẵn link: `url` (một bản ghi, hoặc vừa ghi xong), `url_template` (nhiều bản ghi: thay `{record_id}` bằng `record_id` của dòng), `table_url` (số tổng hợp). Đưa vào câu trả lời dạng `[nhãn](link)`. Không tự ghép link; tool không trả link (dry-run, bị từ chối, không có kết quả) thì bỏ qua.
+8. **Kèm link mở trên Lark Base.** Kết quả tool có sẵn link: `url` (một bản ghi, hoặc vừa ghi xong), `url_template` (nhiều bản ghi: thay `{record_id}` bằng `record_id` của dòng), `table_url` (số tổng hợp). Đưa vào câu trả lời dạng `[Mở](link)` ở cuối dòng hoặc cột cuối của bảng (không bọc tên bản ghi: tên có dấu `[ ]` làm hỏng link). Không tự ghép link; tool không trả link (dry-run, bị từ chối, không có kết quả) thì bỏ qua.
 
 ## Bootstrap (làm 1 lần mỗi phiên)
 

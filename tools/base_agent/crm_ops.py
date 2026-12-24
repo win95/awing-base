@@ -111,7 +111,7 @@ def lookup(
     *,
     kind: str,
     query: str = "",
-    limit: int = 5,
+    limit: int = 10,
     dept: str | None = None,
     leaders_only: bool = False,
     requester: str = "",

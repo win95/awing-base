@@ -384,26 +384,28 @@ def crm_lookup(
     lark: Lark,
     kind: str,
     query: str,
-    limit: int = 5,
+    limit: int = 10,
     row_ok: Callable[[str, dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """Name search. ``row_ok(table, record)`` drops rows outside the
     requester's scope (guard.Gate, Agent_CRM server)."""
     if kind not in _KINDS:
         raise ValueError(f"kind phải là một trong {sorted(_KINDS)}")
-    limit = max(1, min(int(limit or 5), 10))
+    limit = max(1, min(int(limit or 10), 20))
     hidden = 0
     if kind == "staff":
-        items = staff_find(lark, query, limit)
+        items = staff_find(lark, query, limit + 1)  # one more tells whether the list is cut
+        more, items = len(items) > limit, items[:limit]
     else:
         table, search_field = _KINDS[kind]
-        found = lark.search(table, query, search_field, limit)
+        found = lark.search(table, query, search_field, limit + 1)
+        more, found = len(found) > limit, found[:limit]
         if row_ok is not None:
             kept = [r for r in found if row_ok(table, r)]
             hidden, found = len(found) - len(kept), kept
         items = [_slim(kind, r, lark) for r in found]
         _fill_client_names(lark, items)
-    out = {"kind": kind, "query": query, "count": len(items), "items": items}
+    out = {"kind": kind, "query": query, "count": len(items), "has_more": more, "items": items}
     if hidden:
         out["hidden"] = hidden
         out["authz_note"] = f"{hidden} kết quả nằm ngoài phạm vi dữ liệu của người hỏi đã được bỏ ra."
