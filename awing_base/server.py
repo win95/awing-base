@@ -110,8 +110,8 @@ mcp = MCPServer(
         "Swap Lark Base via env AWING_BASE_TOKEN or AWING_BASE_URL (overrides catalog JSON). "
         "Catalog write_policy and write_table_allowlist apply to mutate/delete. "
         "When replying to the user, use record labels (Tiêu đề, Deal Name, Họ tên…) not bare rec IDs. "
-        "Results carry a Lark Base link: url (one row), url_template (put a row's record_id in it) or "
-        "table_url (totals). End the answer with it as a markdown link; never build or guess one. "
+        "Results carry a Lark Base link: url (one row) or table_url (lists, totals). End the final answer "
+        "with that one link; no link per row unless the user asks (url_template with the row's record_id). "
         "For Lark Task/IM/bitable official MCP (mcp_tools_bot on :3003) call mcp_tools_bot_skill "
         "or resource awing-base://mcp-tools-bot/skill."
     ),

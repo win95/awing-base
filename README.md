@@ -144,7 +144,8 @@ Giới hạn:
 | `base_explore` | `target`: `inventory` \| `blocks`, `refresh` | admin (ghi file repo khi refresh) |
 
 Kết quả đọc/ghi kèm link mở trên Lark Base (`tools/base_agent/links.py`): `url` cho một bản
-ghi hoặc bản ghi vừa ghi, `url_template` cho danh sách, `table_url` cho số tổng hợp. Tên miền
+ghi hoặc bản ghi vừa ghi, `table_url` cho danh sách và số tổng hợp (danh sách có thêm `url_template` khi người dùng cần
+link từng dòng). Câu trả lời chỉ đưa một link ở cuối. Tên miền
 lấy từ `AWING_BASE_URL` (không có thì `base_url` của catalog), token từ Base đang dùng. Bản xem
 trước, lệnh bị từ chối và dòng không tồn tại không có link.
 

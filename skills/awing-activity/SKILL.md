@@ -52,12 +52,12 @@ activity_list(requester, from_date?, to_date?, owner?, deal?, contact?, status?,
 Mẫu trả lời:
 ```text
 Tuần này (22–28/12) bạn có 3 lịch, 1 việc chưa xong từ tuần trước:
-• T2 22/12 09:00–10:00 · Meeting · Honda Oto Tết — Honda Việt Nam (chị Mai) · [Mở](<link>)
-• T3 23/12 14:00 · Call · Vinamilk Q1 — Vinamilk · [Mở](<link>)
-• T5 25/12 · Task · Gửi proposal — (chưa gắn deal) · [Mở](<link>)
+• T2 22/12 09:00–10:00 · Meeting · Honda Oto Tết — Honda Việt Nam (chị Mai)
+• T3 23/12 14:00 · Call · Vinamilk Q1 — Vinamilk
+• T5 25/12 · Task · Gửi proposal — (chưa gắn deal)
+[Mở bảng lịch trên Lark Base](<table_url>)
 ```
-`<link>` = `url_template` của tool, thay `{record_id}` bằng `record_id` của lịch đó (chỉ có một
-lịch thì tool trả sẵn `url`).
+Chỉ có một lịch thì dùng `url` thay cho `table_url`. Link từng lịch chỉ khi người dùng yêu cầu.
 
 ## Luồng 2: Tạo / sửa lịch
 
@@ -77,8 +77,8 @@ lịch thì tool trả sẵn `url`).
    Bạn xác nhận để mình tạo nhé?
    ```
 4. Người dùng xác nhận thì gọi `dry_run=false`, báo lại kết quả từ `saved` và kết thúc bằng
-   link `url` của tool: `[Mở lịch trên Lark Base](<url>)`. Ghi nhiều lịch (`items`): mỗi lịch
-   một link, lấy `url` trong từng phần tử của `saved`.
+   một link của tool: `[Mở lịch trên Lark Base](<url>)`; ghi nhiều lịch (`items`) thì dùng
+   `table_url`.
 
 Sửa lịch: cần `record_id`. Lấy từ `activity_list` (tìm theo tiêu đề hoặc giờ người dùng nói).
 Chỉ truyền field cần đổi:

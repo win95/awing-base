@@ -40,8 +40,9 @@ def _missing(payload: dict[str, Any], record_id: str) -> bool:
 def attach(catalog: dict[str, Any], table: str | None, payload: Any, record_id: str | None = None) -> Any:
     """Add the link of a result, first so a long result cannot cut it off:
 
-    - one row -> ``url``; several written rows -> ``url`` on each of ``saved``
-    - several rows -> ``url_template`` (once, to keep long lists small)
+    - one row -> ``url``
+    - several rows (read or written) -> ``table_url``, the link the answer ends
+      with, and ``url_template`` for when the user asks for a link per row
     - totals -> ``table_url``
 
     Previews, refused writes and rows not found get none. A link that cannot be built never
@@ -60,19 +61,13 @@ def attach(catalog: dict[str, Any], table: str | None, payload: Any, record_id: 
         record_id = record_id or payload.get("record_id")
         if record_id:
             return {"url": row_url.replace(ROW, str(record_id)), **payload}
-        saved = payload.get("saved")
-        if isinstance(saved, list):
-            links = [
-                {"url": row_url.replace(ROW, str(s["record_id"])), **s} if s.get("record_id") else s for s in saved
-            ]
-            return {**payload, "saved": links}
-        rows = payload.get("records") if "records" in payload else payload.get("items")
+        rows = next((payload[k] for k in ("saved", "records", "items") if isinstance(payload.get(k), list)), None)
         if rows is None:
             return {"table_url": base, **payload}
         ids = [r["record_id"] for r in rows if isinstance(r, dict) and r.get("record_id")]
         if len(ids) == 1:
             return {"url": row_url.replace(ROW, str(ids[0])), **payload}
-        return {"url_template": row_url, **payload} if ids else payload
+        return {"table_url": base, "url_template": row_url, **payload} if ids else payload
     except Exception:  # noqa: BLE001 — the answer matters more than its link
         logger.warning("no Lark Base link for %s", table, exc_info=True)
         return payload
